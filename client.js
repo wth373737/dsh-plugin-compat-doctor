@@ -2,9 +2,10 @@
  * compat-doctor 的客户端半边（M4 第一步）：
  * - 挂载点：shell.overlay（只加自己的弹窗/队列浮层，不动 app root）。
  * - 启动后 GET /compat-doctor/api?mode=versions；prompt.shouldShow===true 且本进程尚未弹过 → 显示“发现新的 DSH 版本”弹窗。
- * - 每个候选版本可选「开始适配」（仅加入待适配队列 pending，等待 M3 引擎执行，不代表已开始/完成改代码）或「跳过」（进入待处理队列 skipped，可恢复）。
- * - 提交走同源 JSON POST /compat-doctor/api {action:'queue', op, versions} + 自定义头 x-compat-doctor-action: queue；不读/不存 cookie 或 token。
- * - 常驻「版本队列」小入口可随时打开队列；skipped/pending 可恢复为 seen（不会再自动弹，但可重新开始适配/跳过）。
+ * - 每个候选版本可选「开始适配」（仅提交适配请求 pending：已请求，等待适配引擎；M3 引擎接入前不会自动运行/尚未改任何代码）或「跳过」（skipped：已跳过，保留在队列）。
+ * - 提交走同源 JSON POST /compat-doctor/api {action:'queue', op, versions, userNotes?, generalNote?} + 自定义头 x-compat-doctor-action: queue；不读/不存 cookie 或 token。
+ * - 常驻「版本队列」小入口可随时打开队列；skipped/pending 可「重新考虑」/「撤回请求」→ 状态改回 seen（只是改状态，不会恢复任何文件/配置/代码；不会再自动弹，但可重新选择开始适配/跳过）。
+ * - **真正的 textarea 留言**：每个版本可填 userNote；另有通用「给 AI 的留言」。留言通过同源 POST action:'note' 或 queue 一起保存到插件数据目录 user-notes.json；会由 compat_versions().userNotes 与 compat_user_notes 工具返回给 AI 模型（AI 可见）。不要写密码/令牌。
  * - 同一进程只自动弹一次；用户关掉不选 → 版本保持 unseen，下次启动仍会提示。
  * - React 来自浏览器模块表（require('react')），不安装重复 React。
  */
@@ -19,28 +20,43 @@ window.__ModuleLoader__.load({
     const NS = 'compat-doctor'
     let autoOpenedThisProcess = false
 
+    const NOTE_MAX = 1000
     const T = {
       pill: '版本队列',
       title: '发现新的 DSH 版本，需要适配吗？',
       queueTitle: '版本待处理队列',
-      sub: '只读基线之外的候选版本会列在这里。开始适配只是加入待适配队列；适配引擎执行前不会改动任何代码。',
+      sub: '只读基线之外的候选版本会列在这里。开始适配只是提交「适配请求」，尚未改任何代码；M3 适配引擎接入前不会自动运行，也不会自动改任何东西。',
       start: '开始适配',
       skip: '跳过',
-      restore: '恢复',
+      retract: '撤回请求',
+      reconsider: '重新考虑',
       confirm: '确认提交',
       later: '稍后再说',
       close: '关闭',
       refresh: '刷新',
       loading: '正在读取版本队列…',
       noQueue: '当前没有待处理的候选版本。',
-      pendingNote: '已加入待适配队列（等待适配引擎执行，尚未修改任何代码）',
-      skippedNote: '已跳过（保留在待处理队列，可随时恢复）',
-      restoreNote: '已恢复为「已看过」（可重新选择开始适配或跳过）',
+      pendingNote: '已请求，等待适配引擎（已提交适配请求，尚未改任何代码；M3 引擎接入前不会自动运行）',
+      skippedNote: '已跳过（保留在队列）',
+      retractNote: '已撤回请求：只是把状态改回「已看过(seen)」，不会恢复任何文件/配置/代码；之后可重新选择。',
+      reconsiderNote: '已重新考虑：只是把状态改回「已看过(seen)」，不会恢复任何文件/配置/代码；之后可重新选择开始适配或跳过。',
       chooseHint: '请为版本选择「开始适配」或「跳过」后再确认。',
       submitFail: '提交失败：',
       emptyList: '当前没有需要展示的版本。',
+      versionNoteLabel: '给该版本的留言（可选，AI 可见）',
+      generalLabel: '给 AI 的留言（不绑定版本）',
+      notePlaceholder: '想对 AI 说的话…（会保存并由 compat_versions / compat_user_notes 工具返回给模型；不要写密码/令牌）',
+      noteShortHint: 'AI 可见：会由 compat_versions / compat_user_notes 工具返回给模型；不要写密码/令牌等敏感信息。',
+      noteHint: '这条留言会保存到插件数据目录的 user-notes.json，并由 compat_versions / compat_user_notes 工具返回给 AI 模型（模型能看到）。不要写密码/令牌等敏感信息。',
+      saveNote: '保存留言',
+      savingNote: '保存中…',
+      noteSaved: '留言已保存（AI 可通过 compat_versions / compat_user_notes 工具看到）',
+      noteCleared: '留言已清除',
+      noteSavedVersion: '版本留言已保存（AI 可见）',
+      noteSavedGeneral: '给 AI 的留言已保存（AI 可见）',
+      noteCharUnit: '字',
     }
-    const STATUS_LABEL = { unknown: '新版本', seen: '已看过', pending: '待适配', adapting: '适配中', adapted: '已适配', failed: '适配失败', skipped: '已跳过', baseline: '当前基线' }
+    const STATUS_LABEL = { unknown: '新版本', seen: '已看过', pending: '已请求，等待适配引擎', adapting: '适配中', adapted: '已适配', failed: '适配失败', skipped: '已跳过（保留在队列）', baseline: '当前基线' }
     const STATUS_BG = { unknown: '#e8f1ff', seen: '#eef2f7', pending: '#fff4d6', adapting: '#e8f1ff', adapted: '#e6f6ea', failed: '#ffe9e6', skipped: '#f0f0f0', baseline: '#f0f0f0' }
     const STATUS_FG = { unknown: '#0b57d0', seen: '#44546a', pending: '#8a5a00', adapting: '#0b57d0', adapted: '#176b2c', failed: '#b42318', skipped: '#5f6368', baseline: '#5f6368' }
 
@@ -64,13 +80,20 @@ window.__ModuleLoader__.load({
       if (!r.ok || !j.ok) throw new Error((j && j.error) || ('HTTP ' + r.status))
       return j
     }
-    async function apiAction(op, versions, note) {
+    async function apiPost(body) {
       // 与 http.js checkWriteRequest 匹配：同源 JSON + 自定义头；同源 fetch 自动带 Origin/Sec-Fetch-Site。
-      const r = await fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-compat-doctor-action': 'queue' }, body: JSON.stringify({ action: 'queue', op, versions, ...(note ? { note } : {}) }) })
+      const r = await fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-compat-doctor-action': 'queue' }, body: JSON.stringify(body) })
       const j = await r.json()
       if (!r.ok || !j.ok) throw new Error((j && j.error) || ('HTTP ' + r.status))
       return j
     }
+    async function apiAction(op, versions, note, extra) {
+      const payload = { action: 'queue', op, versions, ...(note ? { note } : {}) }
+      if (extra && extra.userNotes && Object.keys(extra.userNotes).length > 0) payload.userNotes = extra.userNotes
+      if (extra && typeof extra.generalNote === 'string') payload.generalNote = extra.generalNote
+      return apiPost(payload)
+    }
+    async function apiNote(payload) { return apiPost({ action: 'note', ...payload }) }
     function initialChoices(data) {
       const out = {}
       for (const it of (data && data.prompt && data.prompt.items) || []) {
@@ -78,6 +101,14 @@ window.__ModuleLoader__.load({
       }
       return out
     }
+    function initialNoteDrafts(data) {
+      const out = {}
+      const saved = (data && data.userNotes && data.userNotes.versionNotes) || {}
+      for (const it of (data && data.prompt && data.prompt.items) || []) out[it.version] = saved[it.version] || ''
+      for (const v of (data && data.versions) || []) if (out[v.version] === undefined) out[v.version] = saved[v.version] || ''
+      return out
+    }
+    function savedGeneralNote(data) { return (data && data.userNotes && data.userNotes.generalNote) || '' }
 
     const CSS = `
 .cdm4-root{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.42);padding:16px;box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
@@ -108,6 +139,14 @@ window.__ModuleLoader__.load({
 .cdm4-status{font-size:11.5px;padding:3px 7px;border-radius:999px;white-space:nowrap}
 .cdm4-empty{font-size:13px;color:var(--dsw-alias-label-secondary,#57606a);padding:12px 2px}
 .cdm4-primary{background:#1f6feb;border-color:#1f6feb;color:#fff;font-weight:600}
+.cdm4-notebox{margin-top:9px;padding-top:8px;border-top:1px dashed var(--dsw-alias-border-1,#d0d7de)}
+.cdm4-note-label{display:block;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary,#44546a);margin-bottom:4px}
+.cdm4-textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:44px;font:12.5px/1.55 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--dsw-alias-label-primary,#1f2328);background:var(--dsw-alias-bg-layer-1,#ffffff);border:1px solid var(--dsw-alias-border-1,#c7ced6);border-radius:8px;padding:7px 9px}
+.cdm4-note-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px}
+.cdm4-note-hint{font-size:11.5px;line-height:1.5;color:var(--dsw-alias-label-secondary,#6b7280);flex:1 1 auto}
+.cdm4-general{margin-top:12px;padding:10px 12px;border:1px solid var(--dsw-alias-border-1,#d8dee4);border-radius:11px;background:var(--dsw-alias-bg-layer-2,#f6f8fa)}
+.cdm4-general .cdm4-note-label{font-size:12.5px}
+.cdm4-counter{font-size:11px;color:var(--dsw-alias-label-secondary,#6b7280);margin-left:4px;font-variant-numeric:tabular-nums}
 `
 
     function VersionQueueOverlay() {
@@ -118,6 +157,13 @@ window.__ModuleLoader__.load({
       const [choices, setChoices] = useState({})
       const [busy, setBusy] = useState(false)
       const [message, setMessage] = useState(null)
+      const [noteDrafts, setNoteDrafts] = useState({})
+      const [generalDraft, setGeneralDraft] = useState('')
+      const [noteBusy, setNoteBusy] = useState(null)
+
+      const hydrateDrafts = useCallback((d) => {
+        setNoteDrafts(initialNoteDrafts(d)); setGeneralDraft(savedGeneralNote(d))
+      }, [])
 
       const load = useCallback(async () => {
         try {
@@ -132,6 +178,7 @@ window.__ModuleLoader__.load({
         apiGet().then((d) => {
           if (!alive) return
           setData(d); setErr(null)
+          setNoteDrafts(initialNoteDrafts(d)); setGeneralDraft(savedGeneralNote(d))
           if (!autoOpenedThisProcess && d && d.prompt && d.prompt.shouldShow === true) {
             autoOpenedThisProcess = true
             setChoices(initialChoices(d)); setMode('auto'); setMessage(null); setOpen(true)
@@ -142,13 +189,15 @@ window.__ModuleLoader__.load({
 
       const openQueue = useCallback(async () => {
         setMessage(null); setMode('queue'); setOpen(true)
-        await load()
-      }, [load])
+        const d = await load()
+        if (d) hydrateDrafts(d)
+      }, [load, hydrateDrafts])
 
       const refreshQueue = useCallback(async () => {
         const d = await load()
+        if (d) hydrateDrafts(d)
         if (mode === 'auto' && d) setChoices(initialChoices(d))
-      }, [load, mode])
+      }, [load, mode, hydrateDrafts])
 
       const choose = (version, value) => setChoices((prev) => Object.assign({}, prev, { [version]: prev[version] === value ? null : value }))
 
@@ -164,26 +213,50 @@ window.__ModuleLoader__.load({
         setBusy(true); setMessage(null)
         try {
           const notes = []
-          if (skips.length > 0) { await apiAction('skip', skips); notes.push(`已跳过 ${skips.length} 个版本（${skips.join('、')}）；仍保留在版本队列，可随时恢复`) }
-          if (adapts.length > 0) { await apiAction('request-adapt', adapts); notes.push(`已加入待适配队列 ${adapts.length} 个（${adapts.join('、')}）；等待适配引擎执行，尚未修改任何代码`) }
-          const d = await apiGet(); setData(d)
+          // 随本次确认一起保存每个候选版本的 userNote（trim 由后端做；空串=清除；超长会整次拒绝）
+          const userNotes = {}
+          for (const it of items) { if (typeof noteDrafts[it.version] === 'string') userNotes[it.version] = noteDrafts[it.version] }
+          const extra = Object.keys(userNotes).length > 0 ? { userNotes } : {}
+          if (skips.length > 0) { await apiAction('skip', skips, undefined, extra); notes.push(`已跳过 ${skips.length} 个版本（${skips.join('、')}）；已跳过（保留在队列），可随时重新考虑`) }
+          if (adapts.length > 0) { await apiAction('request-adapt', adapts, undefined, extra); notes.push(`已提交适配请求 ${adapts.length} 个（${adapts.join('、')}）；已请求，等待适配引擎，尚未修改任何代码`) }
+          const d = await apiGet(); setData(d); hydrateDrafts(d)
           setMessage(notes.join('\n'))
           if (d && d.prompt && d.prompt.shouldShow === true) { setMode('auto'); setChoices(initialChoices(d)) }
           else { setOpen(false) }
         } catch (e) { setMessage(T.submitFail + String((e && e.message) || e)) } finally { setBusy(false) }
-      }, [data, choices])
+      }, [data, choices, noteDrafts, hydrateDrafts])
 
-      const opOnVersion = useCallback(async (op, version) => {
+      const opOnVersion = useCallback(async (op, version, fromStatus) => {
         setBusy(true); setMessage(null)
         try {
           await apiAction(op, [version])
-          const note = op === 'request-adapt' ? T.pendingNote : op === 'skip' ? T.skippedNote : T.restoreNote
+          const note = op === 'request-adapt' ? T.pendingNote : op === 'skip' ? T.skippedNote : (fromStatus === 'pending' ? T.retractNote : T.reconsiderNote)
           setMessage(`${version}：${note}`)
-          await load()
+          const d = await load()
+          if (d) hydrateDrafts(d)
         } catch (e) { setMessage(T.submitFail + String((e && e.message) || e)) } finally { setBusy(false) }
-      }, [load])
+      }, [load, hydrateDrafts])
 
-      const pill = open ? null : h('button', { type: 'button', className: 'cdm4-pill', onClick: openQueue, title: '打开版本待处理队列（可恢复已跳过的版本）' },
+      const saveVersionNote = useCallback(async (version) => {
+        setNoteBusy(version); setMessage(null)
+        try {
+          const j = await apiNote({ version, note: typeof noteDrafts[version] === 'string' ? noteDrafts[version] : '' })
+          const d = await apiGet(); setData(d)
+          setNoteDrafts((prev) => Object.assign({}, prev, { [version]: (d.userNotes && d.userNotes.versionNotes && d.userNotes.versionNotes[version]) || '' }))
+          setMessage((j.cleared && j.cleared.indexOf(version) >= 0) ? `${version}：${T.noteCleared}` : `${version}：${T.noteSavedVersion}`)
+        } catch (e) { setMessage(T.submitFail + String((e && e.message) || e)) } finally { setNoteBusy(null) }
+      }, [noteDrafts])
+
+      const saveGeneralNote = useCallback(async () => {
+        setNoteBusy('general'); setMessage(null)
+        try {
+          const j = await apiNote({ note: generalDraft })
+          const d = await apiGet(); setData(d); setGeneralDraft(savedGeneralNote(d))
+          setMessage((j.cleared && j.cleared.indexOf('general') >= 0) ? T.noteCleared : T.noteSavedGeneral)
+        } catch (e) { setMessage(T.submitFail + String((e && e.message) || e)) } finally { setNoteBusy(null) }
+      }, [generalDraft])
+
+      const pill = open ? null : h('button', { type: 'button', className: 'cdm4-pill', onClick: openQueue, title: '打开版本队列（可查看/撤回请求或重新考虑，并可给 AI 留言）' },
         h('span', null, T.pill),
         data && data.prompt && data.prompt.newCount > 0 ? h('span', { className: 'cdm4-pillnum' }, `● ${data.prompt.newCount}`) : null,
       )
@@ -227,7 +300,15 @@ window.__ModuleLoader__.load({
                     h('div', { className: 'cdm4-actions' },
                       h('button', { type: 'button', className: 'cdm4-btn adapt', 'data-on': sel === 'adapt' ? '1' : '0', 'aria-pressed': sel === 'adapt', disabled: busy, onClick: () => choose(it.version, 'adapt') }, T.start),
                       h('button', { type: 'button', className: 'cdm4-btn skip', 'data-on': sel === 'skip' ? '1' : '0', 'aria-pressed': sel === 'skip', disabled: busy, onClick: () => choose(it.version, 'skip') }, T.skip),
-                      sel === 'adapt' ? h('span', { className: 'cdm4-date' }, '将加入待适配队列，尚未改代码') : null,
+                      sel === 'adapt' ? h('span', { className: 'cdm4-date' }, '将提交适配请求（已请求，等待适配引擎），尚未改代码') : null,
+                    ),
+                    h('div', { className: 'cdm4-notebox' },
+                      h('label', { className: 'cdm4-note-label', htmlFor: 'cdm4-note-' + it.version }, T.versionNoteLabel + ' ' + ((noteDrafts[it.version] || '').length) + '/' + NOTE_MAX + T.noteCharUnit),
+                      h('textarea', { id: 'cdm4-note-' + it.version, className: 'cdm4-textarea', rows: 2, maxLength: NOTE_MAX, value: noteDrafts[it.version] || '', placeholder: T.notePlaceholder, disabled: busy || noteBusy === it.version, 'data-note-version': it.version, 'aria-label': '给版本 ' + it.version + ' 的留言（AI 可见）', onChange: (e) => setNoteDrafts((prev) => Object.assign({}, prev, { [it.version]: e.target.value })) }),
+                      h('div', { className: 'cdm4-note-actions' },
+                        h('button', { type: 'button', className: 'cdm4-btn', disabled: busy || noteBusy === it.version, onClick: () => saveVersionNote(it.version) }, noteBusy === it.version ? T.savingNote : T.saveNote),
+                        h('span', { className: 'cdm4-note-hint' }, T.noteShortHint),
+                      ),
                     ),
                   )
                 }))
@@ -235,8 +316,8 @@ window.__ModuleLoader__.load({
                   const status = v.status || 'unknown'
                   const canAdapt = ['unknown', 'seen', 'failed', 'skipped', 'pending'].includes(status)
                   const canSkip = ['unknown', 'seen', 'failed'].includes(status)
-                  const canRestore = ['skipped', 'pending'].includes(status)
-                  return h('div', { className: 'cdm4-row', key: v.version },
+                  const canRetract = ['skipped', 'pending'].includes(status)
+                  return h('div', { className: 'cdm4-row', key: v.version, 'data-version': v.version },
                     h('div', { className: 'cdm4-rowtop' },
                       h('span', { className: 'cdm4-ver' }, 'v' + v.version),
                       h('span', { className: 'cdm4-badge', style: { background: '#e8f1ff', color: '#0b57d0' } }, channelLabel(v.channel)),
@@ -244,14 +325,32 @@ window.__ModuleLoader__.load({
                       h('span', { className: 'cdm4-date' }, fmtDate(v.publishedAt)),
                     ),
                     v.summary ? h('div', { className: 'cdm4-sum', title: v.summary }, v.summary) : null,
-                    (canAdapt || canSkip || canRestore) ? h('div', { className: 'cdm4-actions' },
+                    (canAdapt || canSkip || canRetract) ? h('div', { className: 'cdm4-actions' },
                       canAdapt && status !== 'pending' ? h('button', { type: 'button', className: 'cdm4-btn adapt', disabled: busy, onClick: () => opOnVersion('request-adapt', v.version) }, T.start) : null,
                       status === 'pending' ? h('span', { className: 'cdm4-date' }, T.pendingNote) : null,
                       canSkip ? h('button', { type: 'button', className: 'cdm4-btn skip', disabled: busy, onClick: () => opOnVersion('skip', v.version) }, T.skip) : null,
-                      canRestore ? h('button', { type: 'button', className: 'cdm4-btn', disabled: busy, onClick: () => opOnVersion('unskip', v.version) }, T.restore) : null,
+                      canRetract && status === 'pending' ? h('button', { type: 'button', className: 'cdm4-btn', disabled: busy, onClick: () => opOnVersion('unskip', v.version, 'pending') }, T.retract) : null,
+                      canRetract && status === 'skipped' ? h('button', { type: 'button', className: 'cdm4-btn', disabled: busy, onClick: () => opOnVersion('unskip', v.version, 'skipped') }, T.reconsider) : null,
+                      canRetract ? h('span', { className: 'cdm4-note-hint' }, status === 'pending' ? '撤回请求只把状态改回「已看过(seen)」，不会恢复任何文件/配置/代码' : '重新考虑只把状态改回「已看过(seen)」，不会恢复任何文件/配置/代码') : null,
                     ) : (status === 'adapted' && v.commit ? h('div', { className: 'cdm4-sum' }, 'commit ' + v.commit) : null),
+                    h('div', { className: 'cdm4-notebox' },
+                      h('label', { className: 'cdm4-note-label', htmlFor: 'cdm4-qnote-' + v.version }, T.versionNoteLabel + ' ' + ((noteDrafts[v.version] || '').length) + '/' + NOTE_MAX + T.noteCharUnit),
+                      h('textarea', { id: 'cdm4-qnote-' + v.version, className: 'cdm4-textarea', rows: 2, maxLength: NOTE_MAX, value: noteDrafts[v.version] || '', placeholder: T.notePlaceholder, disabled: busy || noteBusy === v.version, 'data-note-version': v.version, 'aria-label': '给版本 ' + v.version + ' 的留言（AI 可见）', onChange: (e) => setNoteDrafts((prev) => Object.assign({}, prev, { [v.version]: e.target.value })) }),
+                      h('div', { className: 'cdm4-note-actions' },
+                        h('button', { type: 'button', className: 'cdm4-btn', disabled: busy || noteBusy === v.version, onClick: () => saveVersionNote(v.version) }, noteBusy === v.version ? T.savingNote : T.saveNote),
+                        h('span', { className: 'cdm4-note-hint' }, T.noteShortHint),
+                      ),
+                    ),
                   )
                 })),
+              data ? h('div', { className: 'cdm4-general' },
+                h('label', { className: 'cdm4-note-label', htmlFor: 'cdm4-general-note' }, T.generalLabel + ' ' + (generalDraft || '').length + '/' + NOTE_MAX + T.noteCharUnit),
+                h('textarea', { id: 'cdm4-general-note', className: 'cdm4-textarea', rows: 3, maxLength: NOTE_MAX, value: generalDraft, placeholder: T.notePlaceholder, disabled: busy || noteBusy === 'general', 'data-note-general': '1', 'aria-label': T.generalLabel, onChange: (e) => setGeneralDraft(e.target.value) }),
+                h('div', { className: 'cdm4-note-actions' },
+                  h('button', { type: 'button', className: 'cdm4-btn', disabled: busy || noteBusy === 'general', onClick: saveGeneralNote }, noteBusy === 'general' ? T.savingNote : T.saveNote),
+                  h('span', { className: 'cdm4-note-hint' }, T.noteHint),
+                ),
+              ) : null,
             ),
             h('div', { className: 'cdm4-foot' },
               mode === 'auto'
@@ -268,7 +367,7 @@ window.__ModuleLoader__.load({
                 ),
             ),
             h('div', { className: 'cdm4-meta' },
-              '只读基线：开始适配仅写入待适配请求（pending），不会自动安装 0.4 或修改插件代码；跳过（skipped）保留在队列，可从「版本队列」恢复。关闭窗口不选择 → 保持未见过，下次启动仍会提示。本进程只自动弹一次。',
+              '只读基线：开始适配仅提交适配请求（pending：已请求，等待适配引擎）；M3 引擎接入前不会自动运行，也不会自动安装 0.4 或修改任何插件代码。跳过（skipped）＝已跳过（保留在队列）。「撤回请求 / 重新考虑」只是把状态改回「已看过(seen)」，不会恢复任何文件/配置/代码，之后可重新选择开始适配或跳过。关闭窗口不选择 → 保持未见过，下次启动仍会提示。本进程只自动弹一次。',
             ),
           ),
         ),
