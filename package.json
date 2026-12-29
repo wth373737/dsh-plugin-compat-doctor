@@ -1,11 +1,11 @@
 {
   "name": "@local/dsh-plugin-compat-doctor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "只读兼容体检器：检查 DSH 插件版本声明、patch id 漂移、preset 漂移、Client 入表、工具面、路由 401 语义与 0.4 静态就绪度，输出带证据的中文报告。",
   "engines": {
-    "dsh": ">=0.3.0-rc.5 <0.4.0-0"
+    "dsh": ">=0.4.0-rc.1 <0.5.0-0"
   },
   "exports": {
     ".": "./index.js",

@@ -30,7 +30,7 @@ export const name = 'compat-doctor'
 export const inject = ['tools', 'webServer']
 
 const PLUGIN = '@local/dsh-plugin-compat-doctor'
-const VERSION = '0.1.0'
+const VERSION = '0.2.0'
 
 function resolveConfig(config = {}) {
   return {

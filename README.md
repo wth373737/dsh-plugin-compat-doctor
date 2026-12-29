@@ -1,6 +1,8 @@
-# dsh-plugin-compat-doctor · 插件兼容体检器（v0.1，只读）
+# dsh-plugin-compat-doctor · 插件兼容体检器（v0.2，只读）
 
-> 包名 `@local/dsh-plugin-compat-doctor` · 行 id `compat-doctor` · 版本 `0.1.0` · `engines.dsh: ">=0.3.0-rc.5 <0.4.0-0"`（已在 0.3.0-rc.5 实测）
+> 包名 `@local/dsh-plugin-compat-doctor` · 行 id `compat-doctor` · 版本 `0.2.0` · `engines.dsh: ">=0.4.0-rc.1 <0.5.0-0"`（0.4.0-rc.1 版本分支，待靶子验证）
+>
+> **适配 DSH 0.4.0-rc.1**：本分支（`dsh-0.4.0-rc.1`）为 DSH 0.4.0-rc.1 的对应插件版本 v0.2.0；旧版 0.1.0 保留在 main/旧版本，供 DSH 0.3 使用。
 > 独立工作目录：`I:\agent统筹规划\023\dsh-plugin-compat-doctor`。**本轮只交只读诊断，不安装、不改真实 profile。**
 
 给这台 DSH 的“兼容体检器 + 升级伴侣”：每次 DSH 运行时、第三方插件或自有插件变动后，一键回答：
