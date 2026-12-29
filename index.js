@@ -19,6 +19,8 @@ import { loadBuiltinKB, ensureQueueState, defaultQueueState, loadRegistrySnapsho
 import { buildVersionView, findVersionDetail, compactVersionList } from './lib/versions/service.js'
 import { probeHostRegistry } from './lib/versions/registry.js'
 import { runPromptStudioScenario } from './lib/m2/driver.js'
+import { runSettingsScenario, runChatLiteScenario, listScenarios, ALL_SCENARIO_IDS, SETTINGS_SCENARIOS } from './lib/m2/scenarios.js'
+import { planAdaptation, loadTargetKB, SUPPORTED_TARGET } from './lib/adaptation/engine.js'
 
 export const name = 'compat-doctor'
 // webServer 必须在 inject 里：apply 执行时若 webServer 尚未就绪，ctx.get('webServer') 为 undefined，
@@ -336,18 +338,52 @@ export function apply(ctx, config = {}) {
    */
   const m2Tool = {
     name: 'compat_m2_run',
-    description: 'M2 真实界面场景自动执行器（PoC，可重复）：用插件驱动宿主 browser_* 工具打开本机真实 DSH Web GUI，自动点击设置→提示词工坊并校验 UI 文字，裁剪保存截图与 manifest 到本地 docs/m2-evidence/auto-prompt-studio/（.gitignore，不入库），返回断言摘要。参数 scenario 目前仅支持 "prompt-studio"。只读，不改 persona/配置，不落 cookie/token。',
-    parameters: { type: 'object', properties: { scenario: { type: 'string', enum: ['prompt-studio'], description: '场景 id（当前仅 prompt-studio）。' }, outDir: { type: 'string', description: '可选：证据输出目录（默认插件目录 docs/m2-evidence/auto-prompt-studio）。' } }, additionalProperties: false },
+    description: `M2 真实界面场景自动执行器（场景注册表，可重复）：用插件驱动宿主 browser_* 工具打开本机真实 DSH Web GUI，自动点击只读场景、校验 UI 文字、裁剪保存截图与 manifest 到本地 docs/m2-evidence/auto-<id>/（.gitignore，不入库），返回断言摘要。可用场景：${ALL_SCENARIO_IDS.join(', ')}。全部只读：不点保存/发送/删除/导入导出/显示令牌/启动模型，不改 persona/配置，不落 cookie/token。`,
+    parameters: { type: 'object', properties: { scenario: { type: 'string', enum: ALL_SCENARIO_IDS, description: `场景 id（默认 prompt-studio）：${ALL_SCENARIO_IDS.join(' | ')}` }, outDir: { type: 'string', description: '可选：证据输出目录（默认插件目录 docs/m2-evidence/auto-<id>）。' } }, additionalProperties: false },
     output: { schema: { type: 'object' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }] },
     isConcurrencySafe: () => false,
     async execute(args = {}, exec = {}) {
       try {
-        if ((args?.scenario ?? 'prompt-studio') !== 'prompt-studio') return { ok: false, error: `unsupported scenario: ${String(args?.scenario)}` }
+        const scenario = args?.scenario ?? 'prompt-studio'
+        if (!ALL_SCENARIO_IDS.includes(scenario)) return { ok: false, error: `unsupported scenario: ${String(scenario)}; available: ${ALL_SCENARIO_IDS.join(', ')}` }
         const outDir = typeof args?.outDir === 'string' && args.outDir.length > 0 ? args.outDir : undefined
-        return await runPromptStudioScenario({ ctx, exec, outDir })
+        if (scenario === 'prompt-studio') return await runPromptStudioScenario({ ctx, exec, outDir })
+        if (scenario === 'chat-lite') return await runChatLiteScenario({ ctx, exec, outDir })
+        const def = SETTINGS_SCENARIOS.find((s) => s.id === scenario)
+        return await runSettingsScenario({ ctx, exec, scenario: def, outDir })
       } catch (error) {
         return { ok: false, error: String(error?.stack ?? error) }
       }
+    },
+  }
+
+  /**
+   * M3 只读适配规划（离线骨架）：输入 0.4.0-rc.1 KB（28 条指南）+ data/adaptation/plugin-repos.json 映射，
+   * 只读扫描本地插件源码，生成 per-plugin plan（引导 id/出处/文件/符号/风险）。仅内存预演 codemod，绝不写任何插件文件。
+   */
+  const adaptationTool = {
+    name: 'compat_plan_adaptation',
+    description: 'M3 自动适配引擎（只读规划骨架）：读内置 0.4.0-rc.1 版本 KB（28 条升级指南+release notes）与插件仓库映射，只读扫描源码生成 per-plugin adaptation plan（每条 proposedChange/manualReview/uncertain 引用 guide id/源文件行号/文件/符号/风险）；对 ctx.on/once 布尔第三参数、关联服务键 .→:、timer→std:timer 做内存 codemod 预演给出 before/after；高风险/不确定项停下交人工。绝不改真实插件文件、不安装 0.4；可选按 plugin 过滤。',
+    parameters: { type: 'object', properties: { plugin: { type: 'string', description: '可选：只看某个插件（名称，如 dsh-plugin-explainer 或 @local/dsh-prompt-studio）；不传返回全部插件摘要。' }, targetVersion: { type: 'string', description: '目标版本（内置 KB 当前仅支持 0.4.0-rc.1）。' }, maxFiles: { type: 'number', description: '每仓库最多扫描源码文件数（默认 120）。' }, includeDetails: { type: 'boolean', description: '不传 plugin 时也返回每个插件的完整变更清单（默认只返回摘要，体积小）。' } }, additionalProperties: false },
+    output: { schema: { type: 'object' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }] },
+    isConcurrencySafe: () => true,
+    async execute(args = {}) {
+      try {
+        const targetVersion = args?.targetVersion ?? SUPPORTED_TARGET
+        if (targetVersion !== SUPPORTED_TARGET) return { ok: false, tool: 'compat_plan_adaptation', error: `unsupported targetVersion: ${targetVersion} (内置 KB 仅 ${SUPPORTED_TARGET})` }
+        const kb = loadTargetKB(targetVersion)
+        const maxFiles = Number.isFinite(args?.maxFiles) ? Math.max(1, Math.min(300, Number(args.maxFiles))) : 120
+        const plan = planAdaptation({ kb, targetVersion, maxFiles })
+        const selected = typeof args?.plugin === 'string' && args.plugin.length > 0 ? plan.plans.filter((p) => p.plugin === args.plugin || p.plugin.includes(args.plugin)) : null
+        if (typeof args?.plugin === 'string' && args.plugin.length > 0 && selected.length === 0) return { ok: false, tool: 'compat_plan_adaptation', error: `plugin not found in mapping: ${args.plugin}`, known: plan.plans.map((p) => p.plugin) }
+        const compact = (p) => ({ plugin: p.plugin, ownedBy: p.ownedBy, autoEligible: p.autoEligible, repoPath: p.repoPath, status: p.status, filesScanned: p.filesScanned, riskSummary: p.riskSummary ?? null, notes: p.notes, proposedChanges: p.proposedChanges.length, manualReview: p.manualReview.length, uncertain: p.uncertain.length })
+        const out = { ok: true, tool: 'compat_plan_adaptation', mode: plan.mode, readOnly: true, targetVersion: plan.targetVersion, generatedAt: plan.generatedAt, kb: plan.kb, summary: plan.summary, policy: plan.policy }
+        if (selected) { out.plan = selected.map((p) => ({ ...p, guideRefs: [...new Set([...p.proposedChanges, ...p.manualReview].map((x) => x.guideId))] })) }
+        else if (args?.includeDetails === true) out.plans = plan.plans
+        else out.plans = plan.plans.map(compact)
+        out.note = '只读：未写任何插件文件、未安装 0.4、未修改真实仓库；codemod 仅在本工具内存中预演 before/after。真实执行需未来版本升级/用户触发 + 确认 + 备份/分支/回滚策略（见 DESIGN §9）。'
+        return out
+      } catch (error) { return { ok: false, tool: 'compat_plan_adaptation', error: String(error?.stack ?? error) } }
     },
   }
 
@@ -356,6 +392,7 @@ export function apply(ctx, config = {}) {
   ctx.tools.register(reportTool)
   ctx.tools.register(versionsTool)
   ctx.tools.register(m2Tool)
+  ctx.tools.register(adaptationTool)
 
   /* ------------------------------ route ------------------------------ */
   let webServer = null

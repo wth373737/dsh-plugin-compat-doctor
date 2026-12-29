@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "note": "M3 离线适配规划的插件仓库映射（本地路径；只读扫描；不改真实文件）。ownedBy=wth373737 且 autoEligible=true 的本地插件才允许未来自动适配；第三方/未知默认不自动改，只出计划等人工确认。",
+  "repositories": [
+    { "name": "@local/dsh-prompt-studio", "path": "I:/agent统筹规划/018/dsh-prompt-studio", "ownedBy": "wth373737", "autoEligible": true },
+    { "name": "dsh-plugin-context-layers", "path": "I:/agent统筹规划/014/dsh-plugin-context-layers", "ownedBy": "wth373737", "autoEligible": true },
+    { "name": "dsh-engineering-team", "path": "I:/agent统筹规划/013/plugin", "ownedBy": "wth373737", "autoEligible": true },
+    { "name": "dsh-plugin-explainer", "path": "I:/agent统筹规划/015/dsh-plugin-explainer", "ownedBy": "wth373737", "autoEligible": true },
+    { "name": "@local/dsh-expert-consult", "path": "I:/agent统筹规划/009/dsh-expert-consult", "ownedBy": "wth373737", "autoEligible": true },
+    { "name": "dsh-chat-lite", "path": "I:/agent统筹规划/日常交流/测试/dsh-chat-lite", "ownedBy": "wth373737", "autoEligible": true },
+    { "name": "@local/dsh-plugin-compat-doctor", "path": "I:/agent统筹规划/023/dsh-plugin-compat-doctor", "ownedBy": "wth373737", "autoEligible": true },
+    { "name": "dsh-plugin-cookie-whitelist", "path": "E:/agent7/dsh-plugin-cookie-whitelist", "ownedBy": "wth373737", "autoEligible": true },
+    { "name": "dsh-plugin-chat-export", "path": "E:/agent6/chat-export", "ownedBy": "wth373737", "autoEligible": true },
+    { "name": "@local/dsh-ui-spacing", "path": "I:/agent统筹规划/016/dsh-ui-spacing", "ownedBy": "wth373737", "autoEligible": true },
+    { "name": "dsh-plugin-resource-guard", "path": "I:/agent/dsh-plugins/dsh-resource-guard", "ownedBy": "wth373737", "autoEligible": true },
+    { "name": "dsh-plugin-sandbox-mode", "path": "I:/agent8/sandbox-mode", "ownedBy": "wth373737", "autoEligible": true },
+    { "name": "dsh-video-localmodel", "path": "I:/agent10/dsh-video-localmodel", "ownedBy": "wth373737", "autoEligible": true },
+    { "name": "@local/windows-desktop-consent", "path": "I:/agent/plugins/windows-desktop-consent", "ownedBy": "wth373737", "autoEligible": true },
+    { "name": "dsh-plugin-ollama-bridge", "path": "github:wth373737/dsh-plugin-ollama-bridge", "ownedBy": "wth373737", "autoEligible": false, "reason": "git 依赖未镜像成本地工作树；需先检出" },
+    { "name": "dsh-plugin-mail-triage", "path": "github:wth373737/dsh-plugin-mail-triage", "ownedBy": "wth373737", "autoEligible": false, "reason": "git 依赖未镜像成本地工作树；需先检出" },
+    { "name": "dsh-preset-switcher", "path": "github:neutronslime/dsh-preset-switcher-fork", "ownedBy": "third-party", "autoEligible": false, "reason": "第三方 fork，不自动改" }
+  ]
+}

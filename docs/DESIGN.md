@@ -154,3 +154,44 @@ adapted → （终态；不可再迁移）
 
 - `engines.dsh: ">=0.3.0-rc.5 <0.4.0-0"`（当前运行时实测通过：探针 active、tools 可调用、路由 401/200）。
 - 0.4 未安装：不做安装、不把 0.4 API 当现在可用；`cordisInspect`/`pluginManager`/`tools` 均经能力探测（缺 → unknown/skip）。0.4 升级后适配点：`pluginManager.listVersions` 取代 A5 npm 查询；`cordisInspect` 仍作为 live 数据源；官方 shipped preset 路径可能变化（`collectRuntimePresets` 已做兜底搜索）。
+
+## 9. M3：自动适配引擎（离线骨架，2026-12-29）
+
+**定位**：当前运行时仍是 0.3.0-rc.5、0.4 未装，本轮只交付**离线可验证的适配规划/变换引擎**：只读规划 + 纯函数 codemod 预演，不修改任何真实插件文件、不安装 0.4；真实执行等版本升级/用户触发。
+
+**输入**
+- 版本 KB：`data/versions/0.4.0-rc.1.json`（28 条升级指南，每条带 id/source{file,line}/guideZh/affects；release notes changes 32 条）。
+- 插件仓库映射：`data/adaptation/plugin-repos.json`（17 项：14 个本地可扫描路径 + 3 个 git 仅记录 missing；字段 name/path/ownedBy/autoEligible/reason）。
+
+**输出（per-plugin adaptation plan，只读）**：`compat_plan_adaptation` 工具 → `planAdaptation()`；每个插件 plan 包含
+- `proposedChanges[]`：机械可改项 `{rule,guideId,risk,line,before,after,file,symbol,auto:true,guide:{guideId,item,summaryZh,source{file,line},links,scopeVersion},sourceEvidence{file,line}}`
+- `manualReview[]`：高风险/需人判断项（每条引用 guide id/源文件行号/文件/行/符号/风险/原因）
+- `uncertain[]`：形状不确定的调用（动态布尔第三参、模板字符串服务键、inject 展开等）——**停下报告**，不自动改
+- `riskSummary` / `autoEligible`；整体 `policy`。
+
+**本轮已实现的机械 codemod（纯函数 `applyCodemods(source)`，只返回新文本+changes，不写盘；guide 依据为 0.4.0-rc.1 升级指南）**
+
+| rule | guideId | 变换 | 风险 |
+|---|---|---|---|
+| cordis-event-options | cordis-event-options | `ctx.on/once('事件', listener, true)` → `{ prepend: true }`；第三参 false 直接删除；动态第三参不改→uncertain | low |
+| cordis-associate-colon | cordis-associate-colon | 带引号服务键 `'remote.<ns>'→'remote:<ns>'`、`'connection.authentication'→'connection:authentication'`、`'uiSession.<name>'→'uiSession:<name>'`；`ctx.remote.foo` 属性访问不变 | medium |
+| cordis-std-timer | cordis-std-timer | `inject = ['timer',…]` 的 `'timer'→'std:timer'`；`ctx.get/set/provide/inject/isolate/intercept('timer')` 同理；`ctx.timer`→`ctx.std.timer`；helper 名不变 | low |
+
+**人工/不确定（不自动改，仅报告）**：`agentCarrier`（→scopeTarget + import 调整，high）、`parentAgentOptionsForDelegation`（→新 API 组合，high）、`ctx.agentLoop.create`（参数/返回值语义变化，high）；其他 25 条指南暂无机械规则，计划只列 KB 事实，不假装已覆盖。`data/adaptation/plugin-repos.json` 的 `autoEligible` 仅当 `ownedBy=wth373737 && autoEligible=true` 才为真（第三方即使误标也强制 false）。
+
+**测试/fixture**：`fixtures/adaptation/sample-plugin/lib/index.js` 是模拟 0.3 写法的测试夹具（不参与任何真实插件加载）；`test/adaptation.test.mjs` 在临时副本上应用 codemod，断言新文本、变更数（11 处）、行号/引用、人工/不确定项保留、原 fixture 不被修改；`applyCodemods` 是纯函数，内存 diff 输出 `docs/adaptation-poc.diff`（45 行）。
+
+**真实只读扫描结果（2026-12-29，maxFiles=20）**：17 映射 → 14 扫描 / 3 missing（ollama-bridge、mail-triage 为 git 未镜像，preset-switcher 第三方）；proposedChanges 1 处（dsh-chat-lite，低-中风险）；uncertain 11（context-layers 1、engineering-team 1、expert-consult 4、resource-guard 2、sandbox-mode 2、windows-desktop-consent 1 等，全部停下待人工）；无 high manual 命中。**未写任何真实插件文件、未装 0.4**。
+
+**真实执行策略（未来；本轮未执行，代码里只作为 policy 数据 + 设计）**
+1. **触发**：真实版本升级/用户从 M4 面板或工具显式触发；不自动安装 0.4（安装仍由用户/真实升级触发）；先 `compat_versions` 把目标版本置为 adapting（M1 状态机）。
+2. **规划**：`compat_plan_adaptation` 对目标 KB 生成计划并写 `$DSH_HOME/dsh-plugin-compat-doctor/adaptation/<version>/<plugin>/plan.json`；只对 ownedBy=self 且 autoEligible 的插件进入自动尝试；第三方/未知只出计划等人工。
+3. **备份/分支**：插件目录快照到 `$DSH_HOME/dsh-plugin-compat-doctor/backup/<timestamp>-<plugin>/`（记录每个文件 sha256）；同时要求对应 Git 仓库工作树干净，创建专门分支或独立 worktree（如 `adapt/dsh-0.4.0-rc.1`），不直接改用户主分支工作区。
+4. **应用**：仅应用 `proposedChanges` 中 auto=true 的 codemod；manualReview/uncertain 非空即停，状态 `failed`/`needsHuman` 并写报告，不自动猜。
+5. **验证**：对该插件跑 `node --test` / 类型检查（如可用）+ M2 的只读真实场景（截图/manifest/断言）；全部通过才继续；任一失败回滚并写 `failed` 证据。
+6. **回滚**：还原备份目录（逐文件 sha 校验）或丢弃分支/worktree；记录 journal（谁/何时/前后 hash/验证结果/回滚结果）。
+7. **证据与提交**：证据写 `$DSH_HOME/dsh-plugin-compat-doctor/adaptation/<version>/<plugin>/`（plan/diff/test log/截图），仅本地；验收通过才在该插件自己的 GitHub 仓库提交（commit message 带 DSH 版本 + 证据摘要 + 确认人），push 受权限/auto-review 约束；不自动提交第三方仓库、不 force push、不跳过用户确认。
+8. **状态写回**：队列 `adapting → adapted`（带 commit/adaptedAt/evidence）或 `failed`（原因）；`lastAdapted` 仅在真实版本已验后推进；失败不推进。
+9. **停报告条件**：manualReview 有 high、uncertain 非空、无映射/第三方/仓库不存在、备份或写失败、测试/类型检查失败、真实使用场景失败、Git 非干净/冲突、用户未批准。
+
+**未做（M3 后续）**：真实 apply 写盘/分支/备份/回滚执行器、更多指南的 codemod、跨文件 import/type 修复、真实 0.4 探针升级验证、自动触发与 M4 弹窗接线。本轮只有只读规划与 fixture 预演。
