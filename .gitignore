@@ -19,3 +19,6 @@ backup/
 journal/
 .DS_Store
 Thumbs.db
+
+# M2 real-UI evidence (screenshots + local business facts; kept locally for audit, not published)
+docs/m2-evidence/

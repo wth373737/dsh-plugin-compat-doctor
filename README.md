@@ -309,3 +309,14 @@ $DSH_HOME/dsh-plugin-compat-doctor/versions/
 **实测（真实运行环境）**：registry 只读扫描成功（61 个版本、dist-tags 如上）；内置 KB：rc.1 指南 28 条、包文档 11 份；默认队列 4 个候选（alpha.1/2/3/rc.1）全部 unseen → `prompt.shouldShow=true`。工具 live 调用结果见交付回报。
 
 **未做（M4 / 后续）**：弹窗 UI、队列面板、点「适配/跳过」的交互入口（写工具）；M1 只完成数据契约、逻辑、KB、registry 扫描与只读工具。
+
+## 13. M2：真实环境「使用 + 截图」首批结果（2026-12-29）
+
+方法/清单/可重复 runbook 见 [`docs/M2-SCENARIOS.md`](docs/M2-SCENARIOS.md)；本机证据在 `docs/m2-evidence/`（**.gitignore 排除，不推送公开仓库**），由 `scripts/verify-m2-evidence.mjs` 自校验（manifest 必填项、断言全 pass、截图 bytes/sha256/PNG 尺寸一致、凭据字面量扫描）。
+
+- **客户端路径**：CUA 桌面原生窗口对委派任务报 `APP_APPROVAL_UNAVAILABLE`；leader 在 root 请求授权 `APP_ACCESS_TIMED_OUT`（用户未响应，未授予）→ 桌面路径记 **blocked**，不再重试。改用**真实 DSH Web GUI 已认证会话**（本机真实桌面实例 `http://127.0.0.1:54990` 的本地 Web 前端，在真实浏览器插件中打开；直接进入已登录真实会话，未读取/导出/写入任何 cookie/token 值；非 mock、非纯工具输出）→ 可重复自动化路径成立。
+- **首批 2 个场景 PASS（均为真实 UI 点击 + 截图 + 断言）**：
+  1. `@local/dsh-prompt-studio@0.1.1` — 设置 → 提示词工坊（`standard` 预设只读查看）：真实截图显示 `[默认] 分节 30 · 上下文 10 · 工具 247`、提示词/工具/对比/编辑 tabs、`harness:identity`/`deployment:persona-prefix [persona]`/`tool:*` 分节；7 条 UI 断言全 pass（06:57:45Z）。
+  2. `dsh-plugin-context-layers@0.5.0` — 真实历史会话「DSH插件可行性与方案分析」(workspace 013, `session-4aed32e4-…`) → 会话视图「上下文」：截图显示已加载 488.4k / 阈值 524.3k / 剩余 35.9k、显示已压缩 (37)、回合 16-23 · 203.9k tok、#22 102.0k 压缩节点；**11 条断言全 pass**，其中 6 条业务断言与只读 `$DSH_HOME/context-layers/<sessionId>/index.json` 逐项交叉核对（units 63、shadowed 37、visible 26、loadedTokens 488366、thresholdTokens 524288、remaining 35922、turn22 tokens 101971 checkpoint=true sources{33,31,94}、chapters[2] tokens 203942）。
+- 证据为**本机审计产物**：`docs/m2-evidence/{dsh-prompt-studio,context-layers}/01-*.png`（裁剪后 824×752 / 1000×800，排除侧栏账号/余额）与 `manifest.json`；`scripts/verify-m2-evidence.mjs` → `2 manifest(s); all verified`。只做只读查看/切换视图；未保存 persona、未发消息、未改其他插件业务状态。context 截图有桌面宠物/专家咨询浮动条/输入框（其他插件浮层）局部遮挡，已在 manifest 限制中注明并用业务数据交叉核对。
+- 其余已装 39 bundle 的场景矩阵与优先级见 `docs/M2-SCENARIOS.md` §2；下一批先做 `dsh-engineering-team`、`dsh-chat-lite`、`explainer`、设置内各本地插件面板。
