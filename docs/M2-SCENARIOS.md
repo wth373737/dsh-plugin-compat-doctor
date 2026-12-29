@@ -75,3 +75,26 @@
 - 按 §2 矩阵顺序做 #3 `dsh-engineering-team`（只读 `team_status` + 编制系统面板）、#4 `dsh-chat-lite`（只读打开闲聊页）、#5 explainer、#6 cookie-whitelist、#7 chat-export、#8 expert-consult、#9 resource-guard（均为设置 navCell 可见项，可复用 runbook）。
 - 需要真实写操作/模型回合的低风险场景（如新建测试会话发一条消息）另行获授权；涉及删除/发邮件/外部模型/系统权限的仅做只读或记 blocked。
 - 等桌面 CUA 授权恢复后，可对同一两个场景补桌面原生窗口截图，与 Web GUI 证据并列（不替换）。
+
+## 6. 一键可重复执行器 PoC（`compat_m2_run`，2026-12-29）
+
+**目的**：把「当次由 agent 通过真实 Web GUI 手动跑通」沉淀为**插件自身可一键重跑**的场景执行器（leader seq13(1) 要求先做 1 个 PoC）。
+
+**实现**：`lib/m2/driver.js`（`runPromptStudioScenario`）+ `index.js` 注册工具 `compat_m2_run`（`{scenario:"prompt-studio", outDir?:string}`）。driver 在真实 Host 内通过 `ctx.tools.get(name).execute(args, exec)` 调用宿主已注册的 `browser_*` 工具（本机来自 `@linxin666/dsh-client-ui-browser-view` 0.4.36 的**隔离 Chromium/CDP**）：
+- 它导航 loopback `http://127.0.0.1:54990/` 时，由 browser-view 经宿主 `webserver/entry-url` 事件在**内存里取一次性票据**完成本机登录（browser-view README：令牌每次导航现取、从不落盘）；driver 不读取/导出/保存任何 cookie/token 值。
+- 自动步骤：`browser_navigate` → wait「新会话」→ `browser_find` 找账号菜单并点击 → 菜单展开后按子 span「设置」的 box 中心（61,653）点击（注意：menuitem 按钮无可访问名，不能按按钮名匹配，曾误点背后的「打开使用统计设置」→ 已修正）→ wait「提示词工坊」→ 点 navCell → wait `#prompt-studio-panel-prompt` visible + `harness:identity` → `browser_snapshot`（约 1007–1010 节点）做 7 条断言 → `browser_screenshot {clip:{x:228,y:24,width:824,height:752},scale:1,format:'png'}` 直接得到裁剪后 824×752 图（排除侧栏账号/余额/工作区）→ `attachments.imageHostPath` 取附件路径读 buffer，先 chmod/rm 自己的旧证据文件再 `writeFileSync`（可重复覆盖；曾因 copyFileSync 保留只读属性 EPERM，已修）→ 写 `manifest.json`（generatedBy/repeatable/client/authenticated/authNote/notMock/driver/capturedAt/steps/assertions/businessAssertion/limitations）→ finally `browser_close {}` 关闭本会话自己的 tab。
+- 验证路径：`docs/m2-evidence/auto-prompt-studio/{manifest.json, 01-settings-prompt-studio-standard.png}`（本地、gitignored）；`scripts/verify-m2-evidence.mjs` 覆盖校验（manifest 字段、断言全 pass、bytes/sha256/PNG 尺寸、凭据字面量扫描）。
+
+**实测（真机、连续两次）**
+- 第 1 次（重载后）：`ok:true, status:"pass", 7/7 assertions`，截图 824×752、81,324B、sha256 `db280cba005bf911391986a0874362453088fc4c52294fcc95a2ab755a889ef8`。
+- 第 2 次（紧接着，未人工干预）：`ok:true, status:"pass", 7/7 assertions`，成功覆盖旧证据文件（只读问题已不再），最终 manifest `capturedAt=2026-12-29T07:09:34.501Z`（第二次），截图字节/sha 与第 1 次一致（同 UI 状态像素确定性），steps 重新记录 9 步；`verify-m2-evidence` → `3 manifest(s); all verified`（含手动 2 份 + auto 1 份）。
+- 断言（7 条）：A1 设置对话框/提示词工坊选中；A2 `分节 30 · 上下文 10 · 工具 N>=240`（**手动基线 247 → 加入 compat_m2_run 后实测 248**，不写死会漂移的数字）；A3 select value=standard；A4 tabs 提示词/工具/对比/编辑；A5 提示 model/provider 默认路由 deepseek-account/deepseek-flash；A6 分节 harness:identity、deployment:persona-prefix、persona、tool:pwsh；A7 展开全部/折叠全部。
+
+**限制（如实）**
+1. 依赖宿主已安装并启用的 browser-view 插件（提供 `browser_*` 工具与隔离 Chromium）；缺失时 driver 抛错并写 `status:"fail"` manifest，不降级 mock。
+2. 仍由 agent 调用 `compat_m2_run` 触发（不是外部 CI 自动定时）；但点击/等待/断言/截图/manifest 全由插件执行，无需 agent 逐步操作。
+3. 截图 clip 基于当前固定视口 1280×800 的对话框布局（x228,y24,w824,h752）；布局变化会导致断言/截图尺寸失败并暴露，需要更新 clip。
+4. 只读查看，未点编辑/保存/还原、不调用 savePersona；未发消息；未改其他插件真实状态。
+5. 当前 PoC 只自动化 prompt-studio；context-layers 等场景仍按 §4 runbook 由 agent 用真实 GUI 操作（后续可照此模式扩场景）。
+
+**历史注释**：§3.1 手动首跑截图显示「工具 247」是加入 `compat_m2_run` 之前的基线；加入该工具后 standard 可见工具数漂移为 248（不是故障）。

@@ -18,6 +18,7 @@ import { persistReport, readLatestReport, readLatestMarkdown, readHistory } from
 import { loadBuiltinKB, ensureQueueState, defaultQueueState, loadRegistrySnapshot, saveRegistrySnapshot, saveCatalog, versionPaths } from './lib/versions/store.js'
 import { buildVersionView, findVersionDetail, compactVersionList } from './lib/versions/service.js'
 import { probeHostRegistry } from './lib/versions/registry.js'
+import { runPromptStudioScenario } from './lib/m2/driver.js'
 
 export const name = 'compat-doctor'
 // webServer 必须在 inject 里：apply 执行时若 webServer 尚未就绪，ctx.get('webServer') 为 undefined，
@@ -328,10 +329,33 @@ export function apply(ctx, config = {}) {
     },
   }
 
+  /**
+   * M2 可重复真实 UI 场景执行器（PoC）：由插件驱动宿主已注册的 browser_* 工具（browser-view 隔离 Chromium，
+   * 经宿主一次性内存票据登录 loopback Web GUI），真实点击并裁剪截图，写本地 docs/m2-evidence/auto-<scenario>/（gitignored）。
+   * 只读页面；不保存 persona/不发消息/不落 cookie/token。
+   */
+  const m2Tool = {
+    name: 'compat_m2_run',
+    description: 'M2 真实界面场景自动执行器（PoC，可重复）：用插件驱动宿主 browser_* 工具打开本机真实 DSH Web GUI，自动点击设置→提示词工坊并校验 UI 文字，裁剪保存截图与 manifest 到本地 docs/m2-evidence/auto-prompt-studio/（.gitignore，不入库），返回断言摘要。参数 scenario 目前仅支持 "prompt-studio"。只读，不改 persona/配置，不落 cookie/token。',
+    parameters: { type: 'object', properties: { scenario: { type: 'string', enum: ['prompt-studio'], description: '场景 id（当前仅 prompt-studio）。' }, outDir: { type: 'string', description: '可选：证据输出目录（默认插件目录 docs/m2-evidence/auto-prompt-studio）。' } }, additionalProperties: false },
+    output: { schema: { type: 'object' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }] },
+    isConcurrencySafe: () => false,
+    async execute(args = {}, exec = {}) {
+      try {
+        if ((args?.scenario ?? 'prompt-studio') !== 'prompt-studio') return { ok: false, error: `unsupported scenario: ${String(args?.scenario)}` }
+        const outDir = typeof args?.outDir === 'string' && args.outDir.length > 0 ? args.outDir : undefined
+        return await runPromptStudioScenario({ ctx, exec, outDir })
+      } catch (error) {
+        return { ok: false, error: String(error?.stack ?? error) }
+      }
+    },
+  }
+
   ctx.tools.register(statusTool)
   ctx.tools.register(checkTool)
   ctx.tools.register(reportTool)
   ctx.tools.register(versionsTool)
+  ctx.tools.register(m2Tool)
 
   /* ------------------------------ route ------------------------------ */
   let webServer = null
