@@ -1,0 +1,1655 @@
+{
+  "schemaVersion": 1,
+  "version": "0.4.0-rc.1",
+  "channel": "rc",
+  "publishedAt": null,
+  "baseline": false,
+  "summary": "作为 0.4.0 系列的首个候选版本，本版本汇总了自 v0.3.0-rc.5 以来的主要用户和开发者相关变更。",
+  "counts": {
+    "features": 3,
+    "improvements": 13,
+    "fixes": 22,
+    "changes": 32
+  },
+  "sections": [
+    {
+      "key": "features",
+      "titleZh": "新增功能",
+      "items": [
+        {
+          "text": "新增会话全文搜索：侧边栏可搜索会话标题、正文、思考和工具调用内容，并接入模型搜索工具。",
+          "line": 7
+        },
+        {
+          "text": "新增辅助模型配置，可在标题、翻译、时间线和自动审查功能中按任务选择模型，迁移方式见升级指南。",
+          "line": 8
+        },
+        {
+          "text": "工作区支持配置多个本地目录。",
+          "line": 9
+        }
+      ]
+    },
+    {
+      "key": "improvements",
+      "titleZh": "体验优化",
+      "items": [
+        {
+          "text": "改善长会话界面在加载、滚动、输入、输出、切换时的流畅度。",
+          "line": 13
+        },
+        {
+          "text": "改善停止后的排队消息体验，可通过输入框主按钮恢复发送队列中的消息。",
+          "line": 14
+        },
+        {
+          "text": "改善会话面板的后台任务列表：隐藏尚未转入后台的前台命令，并优先显示任务描述。",
+          "line": 15
+        },
+        {
+          "text": "聊天文本引用优化引用检测机制，保留正文的 Markdown 格式。",
+          "line": 16
+        },
+        {
+          "text": "新会话沿用智能体团队协作开关状态。",
+          "line": 17
+        },
+        {
+          "text": "改进 CUA 键鼠操作，新增鼠标相对位移，并改善系统键鼠授权与目标应用激活机制。",
+          "line": 18
+        },
+        {
+          "text": "CUA 在审批、提问或方案评审等待时显示暂停状态，同时新增状态提示胶囊。",
+          "line": 19
+        },
+        {
+          "text": "插件管理采用双栏导航并固定搜索框，连接器与自定义 MCP 服务器在侧栏呈现，优化 Computer Use 详情。",
+          "line": 20
+        },
+        {
+          "text": "改进 MCP 服务器导入：新增 Kimi Code、ZCode 和 Antigravity 来源，并优化导入列表的展示与提示。",
+          "line": 21
+        },
+        {
+          "text": "改善插件与连接器推荐卡布局、间距、图标和异常处理。",
+          "line": 22
+        },
+        {
+          "text": "改善对话输入框的统计展示，生成速度在会话首个步骤结束后显示，轮数和步数按会话统计展示。",
+          "line": 23
+        },
+        {
+          "text": "改善 Forge 变更视图中大型 diff 的悬停交互流畅度。",
+          "line": 24
+        },
+        {
+          "text": "改善侧栏 PDF 与 Office 文档预览：长文档滚动和缩放更流畅。",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "key": "fixes",
+      "titleZh": "问题修复",
+      "items": [
+        {
+          "text": "修复 Fork 子代理未包含当次轮次上下文的问题。",
+          "line": 29
+        },
+        {
+          "text": "修复 DeepSeek 模型低像素预算下图片缩小造成不必要的画质损失的问题。",
+          "line": 30
+        },
+        {
+          "text": "修复自定义模型发送长截图时请求被模型服务拒绝的问题。",
+          "line": 31
+        },
+        {
+          "text": "修复修改系统提示词的身份、运行时上下文和工具顺序配置时触发服务重启的问题。",
+          "line": 32
+        },
+        {
+          "text": "修复 Windows CUA 在多显示器缩放比例不同时点击和拖拽位置偏移的问题。",
+          "line": 33
+        },
+        {
+          "text": "修复 macOS 系统窗口截屏选中 CUA 提示面板导致失败的问题。",
+          "line": 34
+        },
+        {
+          "text": "修复 macOS CUA 对常见按键别名报未知键名的问题。",
+          "line": 35
+        },
+        {
+          "text": "修复在自定义 MCP 服务器页面保存密钥后「测试连接」一直不可用、需切换页面才能恢复的问题。",
+          "line": 36
+        },
+        {
+          "text": "修复 QQ 与飞书 IM 渠道的图片显示、文件上传、斜杠命令识别、键盘按钮交互，以及宿主重启后的流式续写和中断来源判断问题。",
+          "line": 37
+        },
+        {
+          "text": "修复 Windows 上并发创建 Session 时 Session 列表偶发读取失败的问题。",
+          "line": 38
+        },
+        {
+          "text": "修复 Windows 上代码评审页读取 GitHub 数据的问题，并在需要时提示安装 gh 或 glab。",
+          "line": 39
+        },
+        {
+          "text": "LiveShare 支持分享 PTC 会话、支持在输入框中上传图片和文件。",
+          "line": 40
+        },
+        {
+          "text": "修复工作区变更快照非预期触发仓库 Git 过滤器、钩子和文件监视器的问题。",
+          "line": 41
+        },
+        {
+          "text": "修复查看智能体工具摘要把根智能体计入子智能体数量的问题。",
+          "line": 42
+        },
+        {
+          "text": "修复模型流式输出时模型选择菜单和上下文用量面板偏离触发按钮的问题。",
+          "line": 43
+        },
+        {
+          "text": "修复登录后空白页面中问候语偶现的问题。",
+          "line": 44
+        },
+        {
+          "text": "修复在右侧栏嵌入页面松开鼠标后浮窗继续跟随指针的问题。",
+          "line": 45
+        },
+        {
+          "text": "修复切换会话时右侧栏布局过渡导致正文重排和阅读位置偏移的问题。",
+          "line": 46
+        },
+        {
+          "text": "修复桌面端在插件保持长连接时更新重启超时的问题，确认弹窗会提示将被中断的会话和后台任务。",
+          "line": 47
+        },
+        {
+          "text": "修复桌面端可能丢失更新渠道订阅的问题。",
+          "line": 48
+        },
+        {
+          "text": "修复 Windows 版 Python SDK 运行时从非系统盘启动时找不到内置原生模块的问题。",
+          "line": 49
+        },
+        {
+          "text": "修复在路径文本中点击加号菜单立即关闭的问题。",
+          "line": 50
+        }
+      ]
+    },
+    {
+      "key": "changes",
+      "titleZh": "其他变更",
+      "items": [
+        {
+          "text": "调整上下文压缩与输出上限：推迟压缩时机，触发时直接生成摘要并完整保留工具结果，以检查点替换全部已应答历史并引用近期对话。自定义配置需按升级指南适配。",
+          "line": 54
+        },
+        {
+          "text": "同步 Cordis 上游 Fiber 任务能力：`Fiber` 新增 `signal` 与 `task()`，用于在卸载时中止并等待异步任务完成。",
+          "line": 55
+        },
+        {
+          "text": "调整 Cordis 关联服务键名分隔符由 . 改为 :，历史写法仍兼容，请按升级指南迁移。",
+          "line": 56
+        },
+        {
+          "text": "调整 Cordis 事件监听选项，ctx.on() 和 ctx.once() 仅接受 EventOptions 对象，请按升级指南迁移。",
+          "line": 57
+        },
+        {
+          "text": "升级 pi-ai 依赖至 1.11.0。",
+          "line": 58
+        },
+        {
+          "text": "调整模型设置默认值：新增 DeepSeek 模型默认启用文本和图片输入，Off 推理档位支持编辑 API 参数值。",
+          "line": 59
+        },
+        {
+          "text": "Computer Use 操作说明改为按需通过 `cua` 技能加载，减少系统提示词长度和上下文开销。",
+          "line": 60
+        },
+        {
+          "text": "PTC 运行时统一使用 `scoped-repl` 执行模式，弃用其他模式配置选项，自定义配置需按升级指南迁移。",
+          "line": 61
+        },
+        {
+          "text": "调整 PTC 的 tools:sdk 提示词结构，按工具分节列出说明、入参和 tools.<name> 函数签名。",
+          "line": 62
+        },
+        {
+          "text": "使用 `agents.create` 代替 `AgentLoop.create` 创建 Agent，请按升级指南迁移。",
+          "line": 63
+        },
+        {
+          "text": "Agent 重构启动接口至 AgentFactory.start，开发者按升级指南迁移。",
+          "line": 64
+        },
+        {
+          "text": "Agent/SubAgent 重构接口，移除 agentCarrier、parentAgentOptionsForDelegation 导出，相关插件按升级指南迁移。",
+          "line": 65
+        },
+        {
+          "text": "Agent Loop 模型请求结束由 agent/request-finish 取代 agent/request-error 事件，请按升级指南迁移。",
+          "line": 66
+        },
+        {
+          "text": "重构 Session fork 接口，统一分支会话创建流程，并修复崩溃后的 Session 创建分支包含崩溃轮次的问题，开发者请按照指南适配。",
+          "line": 67
+        },
+        {
+          "text": "SessionPersistence 新增 capabilities 和 reserveDeletion 接口。",
+          "line": 68
+        },
+        {
+          "text": "支持删除指定 Workspace 所有会话接口，`workspace/session-stop` 参数调整，请按升级指南迁移。",
+          "line": 69
+        },
+        {
+          "text": "移除 workflow 和 Ralph 工具，相关自定义配置需按升级指南适配。",
+          "line": 70
+        },
+        {
+          "text": "移除子代理结构化输出协议，调用方改为读取最终回复，迁移方式见升级指南。",
+          "line": 71
+        },
+        {
+          "text": "自定义预设和插件改为直接声明原生或 PTC 工具注册表，移除 @deepseek-ai/dsh-agent-tool-presentation，迁移方式见升级指南。",
+          "line": 72
+        },
+        {
+          "text": "添加侧栏工作区操作和标记渲染插槽。",
+          "line": 73
+        },
+        {
+          "text": "调整自定义消息来源 MessageSourceMap 合并声明来源为 `@deepseek-ai/dsh-llm/types`，请按升级指南迁移。",
+          "line": 74
+        },
+        {
+          "text": "调整系统提示词，在标准、PTC 和创造模式中引导编码助手在多步工具任务中简短汇报进展。",
+          "line": 75
+        },
+        {
+          "text": "支持自动启用创造模式生成的插件，不需要在插件管理页面手动启用。",
+          "line": 76
+        },
+        {
+          "text": "run_code 获得沙箱提权后，程序内工具调用沿用该权限。",
+          "line": 77
+        },
+        {
+          "text": "默认 TypeScript 编译器调整为 7.1，TypeScript 6 作为旧版回退选项。",
+          "line": 78
+        },
+        {
+          "text": "IM 渠道新增 Thread-as-Chat 支持并统一聊天解析与消息发送流程。",
+          "line": 79
+        },
+        {
+          "text": "Web 端同步桌面端产品埋点行为机制。",
+          "line": 80
+        },
+        {
+          "text": "Linux 桌面端支持从应用菜单安装、修复和移除 dsh 终端命令，优化应用入口和窗口适配。",
+          "line": 81
+        },
+        {
+          "text": "Windows 桌面端支持 ARM64 原生打包、签名与更新。",
+          "line": 82
+        },
+        {
+          "text": "桌面端凭据文件无效时支持查看原因并重置，迁移方式见升级指南。",
+          "line": 83
+        },
+        {
+          "text": "侧边栏文件预览实现切换至 CodeMirror，支持长文件流畅滚动和文件内查找。",
+          "line": 84
+        },
+        {
+          "text": "拆分 Forge 服务与工作树逻辑：将 Forge 拆分为 `status`、`actions`、`code`、`review`、`discussion`、`viewer` 六个子服务，工作树相关逻辑独立于 Forge 代码评审，相关接口请按升级指南迁移。",
+          "line": 85
+        }
+      ]
+    }
+  ],
+  "importantChanges": [
+    {
+      "text": "新增辅助模型配置，可在标题、翻译、时间线和自动审查功能中按任务选择模型，迁移方式见升级指南。",
+      "section": "features",
+      "sourceLine": 8
+    },
+    {
+      "text": "调整上下文压缩与输出上限：推迟压缩时机，触发时直接生成摘要并完整保留工具结果，以检查点替换全部已应答历史并引用近期对话。自定义配置需按升级指南适配。",
+      "section": "changes",
+      "sourceLine": 54
+    },
+    {
+      "text": "同步 Cordis 上游 Fiber 任务能力：`Fiber` 新增 `signal` 与 `task()`，用于在卸载时中止并等待异步任务完成。",
+      "section": "changes",
+      "sourceLine": 55
+    },
+    {
+      "text": "调整 Cordis 关联服务键名分隔符由 . 改为 :，历史写法仍兼容，请按升级指南迁移。",
+      "section": "changes",
+      "sourceLine": 56
+    },
+    {
+      "text": "调整 Cordis 事件监听选项，ctx.on() 和 ctx.once() 仅接受 EventOptions 对象，请按升级指南迁移。",
+      "section": "changes",
+      "sourceLine": 57
+    },
+    {
+      "text": "升级 pi-ai 依赖至 1.11.0。",
+      "section": "changes",
+      "sourceLine": 58
+    },
+    {
+      "text": "调整模型设置默认值：新增 DeepSeek 模型默认启用文本和图片输入，Off 推理档位支持编辑 API 参数值。",
+      "section": "changes",
+      "sourceLine": 59
+    },
+    {
+      "text": "Computer Use 操作说明改为按需通过 `cua` 技能加载，减少系统提示词长度和上下文开销。",
+      "section": "changes",
+      "sourceLine": 60
+    },
+    {
+      "text": "PTC 运行时统一使用 `scoped-repl` 执行模式，弃用其他模式配置选项，自定义配置需按升级指南迁移。",
+      "section": "changes",
+      "sourceLine": 61
+    },
+    {
+      "text": "调整 PTC 的 tools:sdk 提示词结构，按工具分节列出说明、入参和 tools.<name> 函数签名。",
+      "section": "changes",
+      "sourceLine": 62
+    },
+    {
+      "text": "使用 `agents.create` 代替 `AgentLoop.create` 创建 Agent，请按升级指南迁移。",
+      "section": "changes",
+      "sourceLine": 63
+    },
+    {
+      "text": "Agent 重构启动接口至 AgentFactory.start，开发者按升级指南迁移。",
+      "section": "changes",
+      "sourceLine": 64
+    },
+    {
+      "text": "Agent/SubAgent 重构接口，移除 agentCarrier、parentAgentOptionsForDelegation 导出，相关插件按升级指南迁移。",
+      "section": "changes",
+      "sourceLine": 65
+    },
+    {
+      "text": "Agent Loop 模型请求结束由 agent/request-finish 取代 agent/request-error 事件，请按升级指南迁移。",
+      "section": "changes",
+      "sourceLine": 66
+    },
+    {
+      "text": "重构 Session fork 接口，统一分支会话创建流程，并修复崩溃后的 Session 创建分支包含崩溃轮次的问题，开发者请按照指南适配。",
+      "section": "changes",
+      "sourceLine": 67
+    },
+    {
+      "text": "SessionPersistence 新增 capabilities 和 reserveDeletion 接口。",
+      "section": "changes",
+      "sourceLine": 68
+    },
+    {
+      "text": "支持删除指定 Workspace 所有会话接口，`workspace/session-stop` 参数调整，请按升级指南迁移。",
+      "section": "changes",
+      "sourceLine": 69
+    },
+    {
+      "text": "移除 workflow 和 Ralph 工具，相关自定义配置需按升级指南适配。",
+      "section": "changes",
+      "sourceLine": 70
+    },
+    {
+      "text": "移除子代理结构化输出协议，调用方改为读取最终回复，迁移方式见升级指南。",
+      "section": "changes",
+      "sourceLine": 71
+    },
+    {
+      "text": "自定义预设和插件改为直接声明原生或 PTC 工具注册表，移除 @deepseek-ai/dsh-agent-tool-presentation，迁移方式见升级指南。",
+      "section": "changes",
+      "sourceLine": 72
+    },
+    {
+      "text": "添加侧栏工作区操作和标记渲染插槽。",
+      "section": "changes",
+      "sourceLine": 73
+    },
+    {
+      "text": "调整自定义消息来源 MessageSourceMap 合并声明来源为 `@deepseek-ai/dsh-llm/types`，请按升级指南迁移。",
+      "section": "changes",
+      "sourceLine": 74
+    },
+    {
+      "text": "调整系统提示词，在标准、PTC 和创造模式中引导编码助手在多步工具任务中简短汇报进展。",
+      "section": "changes",
+      "sourceLine": 75
+    },
+    {
+      "text": "支持自动启用创造模式生成的插件，不需要在插件管理页面手动启用。",
+      "section": "changes",
+      "sourceLine": 76
+    },
+    {
+      "text": "run_code 获得沙箱提权后，程序内工具调用沿用该权限。",
+      "section": "changes",
+      "sourceLine": 77
+    },
+    {
+      "text": "默认 TypeScript 编译器调整为 7.1，TypeScript 6 作为旧版回退选项。",
+      "section": "changes",
+      "sourceLine": 78
+    },
+    {
+      "text": "IM 渠道新增 Thread-as-Chat 支持并统一聊天解析与消息发送流程。",
+      "section": "changes",
+      "sourceLine": 79
+    },
+    {
+      "text": "Web 端同步桌面端产品埋点行为机制。",
+      "section": "changes",
+      "sourceLine": 80
+    },
+    {
+      "text": "Linux 桌面端支持从应用菜单安装、修复和移除 dsh 终端命令，优化应用入口和窗口适配。",
+      "section": "changes",
+      "sourceLine": 81
+    },
+    {
+      "text": "Windows 桌面端支持 ARM64 原生打包、签名与更新。",
+      "section": "changes",
+      "sourceLine": 82
+    },
+    {
+      "text": "桌面端凭据文件无效时支持查看原因并重置，迁移方式见升级指南。",
+      "section": "changes",
+      "sourceLine": 83
+    },
+    {
+      "text": "侧边栏文件预览实现切换至 CodeMirror，支持长文件流畅滚动和文件内查找。",
+      "section": "changes",
+      "sourceLine": 84
+    },
+    {
+      "text": "拆分 Forge 服务与工作树逻辑：将 Forge 拆分为 `status`、`actions`、`code`、`review`、`discussion`、`viewer` 六个子服务，工作树相关逻辑独立于 Forge 代码评审，相关接口请按升级指南迁移。",
+      "section": "changes",
+      "sourceLine": 85
+    }
+  ],
+  "guideEntries": [
+    {
+      "id": "llm-type-map-declarations",
+      "scopeVersion": "v0.4.0-alpha.3",
+      "item": "Declare LLM map entries on `@deepseek-ai/dsh-llm/types`",
+      "summaryEn": "Plugins declare message source kinds and other LLM map entries on @deepseek-ai/dsh-llm/types instead of the package root.",
+      "summaryZh": "插件改为在 @deepseek-ai/dsh-llm/types 上声明消息来源和其他 LLM 映射表条目，不再使用包的根入口。",
+      "links": {
+        "en": "v0.4.0-alpha.3/llm-type-map-declarations/guide.md",
+        "zh": "v0.4.0-alpha.3/llm-type-map-declarations/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 11
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"插件改为在 @deepseek-ai/dsh-llm/types 上声明消息来源和其他 LLM 映射表条目，不再使用包的根入口。\"\n---\n\n# 在 `@deepseek-ai/dsh-llm/types` 上声明 LLM 映射表条目\n\n[English](guide.md) | 中文\n\n## 变更\n\nDSH 各包现在把 `MessageSourceMap` 条目合并到 `@deepseek-ai/dsh-llm/types`。此前使用的 `declare module '@deepseek-ai/dsh-llm'` 还会把仅属于 Host 的 `ctx.llm` 和 `ctx.attachments` 声明带入浏览器代码。\n\n仍向包根入口合并声明的 TypeScript 插件会受影响。同一次编译中同时存在针对两个模块名的声明时，TypeScript 可能丢弃其中一组，且不报告合并失败。被丢弃的来源随后会报出 `Type '\"my-plugin\"' is not assignable to type 'MessageSource'` 之类的错误；是否出现取决于文件加载顺序。\n\n此变更只影响类型检查。消息内容、会话日志和该包的运行时导出均不变，因此已编译的插件无需重新构建即可继续运行。\n\n## 迁移\n\n1. 在插件的所有 `.ts` 和 `.tsx` 文件（包括测试）中查找 `declare module '@deepseek-ai/dsh-llm'`。其中可能出现的接口有 `MessageSourceMap`、`ContentBlockMap`、`FinishReasonMap` 和 `ModelModalityMap`。\n2. 在模块名后追加 `/types`，接口内容保持不变：\n\n   ```ts\n   import type {} from '@deepseek-ai/dsh-llm/types'\n\n   declare module '@deepseek-ai/dsh-llm/types' {\n     interface MessageSourceMap {\n       'my-plugin': { kind: 'my-plugin' }\n     }\n   }\n   ```\n\n3. 在同一次修改中更新所有声明，不要同时保留两个模块名。Host 代码从 `@deepseek-ai/dsh-llm` 导入 `createUserMessage` 等函数的写法无需修改。\n4. 使用新的 DSH 包对插件执行类型检查。确认 `createUserMessage` 接受 `source: { kind: 'my-plugin' }`，并拒绝未声明的来源。\n",
+      "affects": {
+        "areas": [
+          "llm",
+          "plugin-config"
+        ],
+        "severity": "breaking",
+        "templateHint": "codemod:message-source-map-types",
+        "packages": [
+          "@deepseek-ai/dsh-llm"
+        ],
+        "configKeys": [
+          "ctx.llm",
+          "ctx.attachments"
+        ]
+      }
+    },
+    {
+      "id": "agent-loop-create",
+      "scopeVersion": "v0.4.0-alpha.2",
+      "item": "Create Agents through `ctx.agents`",
+      "summaryEn": "Plugins and tests must replace `ctx.agentLoop.create()` with `ctx.agents.create()`.",
+      "summaryZh": "插件和测试需将 `ctx.agentLoop.create()` 替换为 `ctx.agents.create()`。",
+      "links": {
+        "en": "v0.4.0-alpha.2/agent-loop-create/guide.md",
+        "zh": "v0.4.0-alpha.2/agent-loop-create/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 17
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"插件和测试需将 `ctx.agentLoop.create()` 替换为 `ctx.agents.create()`。\"\n---\n\n# 通过 `ctx.agents` 创建 Agent\n\n[English](guide.md) | 中文\n\n## 变更\n\n`@deepseek-ai/dsh-agent-loop` 不再提供直接返回 `Agent` 的 `ctx.agentLoop.create()`。注册表返回的 `AgentHandle` 归调用方上下文所有。\n\n## 迁移\n\n1. 在插件的 `inject` 列表中加入 `agents`。保留 `dsh-agent-loop` 的挂载，由它注册默认工厂。\n2. 在同一上下文中，将 `const agent = await ctx.agentLoop.create(id, options, meta)` 替换为 `const handle = await ctx.agents.create({ sessionId: id, agentOptions: options, meta })`。原来未传入的可选参数可以省略。通过 `handle.agent` 访问 Agent。\n3. 对插件或测试运行类型检查。创建 Agent，确认 `ctx.agents.get(id)` 返回 `handle.agent`。执行 `await handle.dispose()` 后，再次查询应返回 `undefined`。\n",
+      "affects": {
+        "areas": [
+          "cordis",
+          "agent",
+          "ptc",
+          "plugin-config"
+        ],
+        "severity": "breaking",
+        "templateHint": "codemod:agents-create",
+        "packages": [
+          "@deepseek-ai/dsh-agent-loop"
+        ],
+        "configKeys": [
+          "ctx.agents",
+          "handle.agent"
+        ]
+      }
+    },
+    {
+      "id": "client-commands",
+      "scopeVersion": "v0.4.0-alpha.2",
+      "item": "Load `client-commands` before `ui-commands`",
+      "summaryEn": "Custom Web compositions must load the client command definition before ui-commands.",
+      "summaryZh": "自定义 Web 组合必须在 ui-commands 之前加载客户端命令服务定义。",
+      "links": {
+        "en": "v0.4.0-alpha.2/client-commands/guide.md",
+        "zh": "v0.4.0-alpha.2/client-commands/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 18
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"自定义 Web 组合必须在 ui-commands 之前加载客户端命令服务定义。\"\n---\n\n# 在 `ui-commands` 之前加载 `client-commands`\n\n[English](guide.md) | 中文\n\n## 变更\n\n`@deepseek-ai/dsh-client-ui-commands` 原先既定义又提供 `ctx.commandUi`，现在从 `@deepseek-ai/dsh-client-commands/client` 导入服务定义。挂载了 `ui-commands` 但缺少该模块的自定义 Web 组合无法加载此插件。标准 Web 组合包已包含这两行，无需修改。\n\n## 迁移\n\n1. 将 `@deepseek-ai/dsh-client-commands` 加入负责解析插件行的包的依赖。在自定义 `cordis.yml` 或组合包补丁中，在 `ui-commands` 之前添加一行，设置 `id: client-commands` 和 `name: '@deepseek-ai/dsh-client-commands'`。保留这两行，单独挂载服务定义不会提供 `ctx.commandUi`。\n2. TypeScript 消费者可以沿用原有的命令注册 API。`ctx.commandUi.popupFor(scope)` 现在仅对外声明 `dismiss()`；读取弹窗状态和选择选项的代码应留在提供方内部。\n3. 重启 Web 应用并重新加载页面。在会话输入框中键入 `/`，确认菜单列出命令。如果使用模型选择器，选择 `/model` 并确认弹窗打开。\n",
+      "affects": {
+        "areas": [
+          "client-ui",
+          "plugin-config"
+        ],
+        "severity": "breaking",
+        "templateHint": "manual-review",
+        "packages": [
+          "@deepseek-ai/dsh-client-ui-commands",
+          "@deepseek-ai/dsh-client-commands"
+        ],
+        "configKeys": [
+          "ctx.commandUi",
+          "cordis.yml"
+        ]
+      }
+    },
+    {
+      "id": "conversation-scroll-marks",
+      "scopeVersion": "v0.4.0-alpha.2",
+      "item": "Set Conversation scroll marks on the scrollport",
+      "summaryEn": "The Conversation scrollport reads a View's scroll marks only on itself and no longer supports the composer overlay mark.",
+      "summaryZh": "Conversation 滚动区域只读取自己身上的滚动标记，不再支持输入框浮层标记。",
+      "links": {
+        "en": "v0.4.0-alpha.2/conversation-scroll-marks/guide.md",
+        "zh": "v0.4.0-alpha.2/conversation-scroll-marks/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 19
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: Conversation 滚动区域只读取自己身上的滚动标记，不再支持输入框浮层标记。\n---\n\n# 把 Conversation 滚动标记写在滚动区域上\n\n[English](guide.md) | 中文\n\n## 变更\n\n此前，`conversation.view` 贡献可以在自己的元素上用三个属性改变 Conversation 滚动区域和输入框。现在，写在 View 内部的属性不起作用：\n\n- `data-conversation-overscroll=\"none\"` 和 `data-conversation-scroll-anchor=\"none\"` 仍然有效，但只在滚动区域本身，即 View 最近的 `[data-conversation-scroll]` 祖先上有效。不修改时，滚动区域滚到两端会过度滚动，布局变化后浏览器可能移动滚动位置。\n- `data-conversation-composer-overlay` 已移除。不修改时，View 止于输入框上方，高度随内容增长，宽度拖拽条会拦截 View 上的点击。\n\n没有设置这些属性的 View 不需要修改。\n\n## 迁移\n\n1. 把 `data-conversation-overscroll` 和 `data-conversation-scroll-anchor` 移到滚动区域上。在 layout effect 中用 `element.closest('[data-conversation-scroll]')` 找到它，按原来的条件设置属性，并在 effect 的清理函数中移除，避免影响下一个 View。\n2. 把 `data-conversation-composer-overlay` 换成以下声明，写在 View 组件返回的元素上，并删除该元素的 `height: 100%`。\n\n   ```css\n   .root {\n     z-index: 1;\n     flex: 1 1 0;\n     min-height: 0;\n     margin-block: 1px calc(-1 * var(--dsh-composer-height, 152px));\n     overflow: hidden;\n   }\n   ```\n\n   和之前一样，用 `--dsh-composer-height` 让自己的滚动容器末尾避开输入框。\n3. 打开一个会话并显示该 View。在浏览器开发者工具中，滚动区域带有你设置的标记，切换到其他 View 后消失。使用浮层的 View 延伸到窗口底部、位于输入框下面，输入框的位置和 Chat 中相同。\n",
+      "affects": {
+        "areas": [
+          "client-ui"
+        ],
+        "severity": "breaking",
+        "templateHint": "manual-review",
+        "packages": [],
+        "configKeys": [
+          "conversation.view"
+        ]
+      }
+    },
+    {
+      "id": "cordis-std-timer",
+      "scopeVersion": "v0.4.0-alpha.2",
+      "item": "Timer service moves to `std:timer`",
+      "summaryEn": "The timer service key is now `std:timer`; plugins that inject `timer` no longer activate, and `ctx.timer` is replaced by `ctx.std.timer`.",
+      "summaryZh": "timer 服务键现在是 `std:timer`；注入 `timer` 的插件不再激活，`ctx.timer` 由 `ctx.std.timer` 取代。",
+      "links": {
+        "en": "v0.4.0-alpha.2/cordis-std-timer/guide.md",
+        "zh": "v0.4.0-alpha.2/cordis-std-timer/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 20
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"timer 服务键现在是 `std:timer`；注入 `timer` 的插件不再激活，`ctx.timer` 由 `ctx.std.timer` 取代。\"\n---\n\n# Timer 服务迁移到 `std:timer`\n\n[English](guide.md) | 中文\n\n## 变更\n\nCordis 将官方服务移入 `std` 命名空间。本版本迁移随仓库收录的 Timer 服务：服务键现在是 `std:timer`，可通过 `ctx.std.timer`（或 `ctx.get('std:timer')`）读取，`ctx.timer` 已移除。`ctx.timeout()`、`ctx.interval()`、`ctx.throttle()` 和 `ctx.debounce()`，以及已弃用的 `ctx.setTimeout()` / `ctx.setInterval()` 别名仍混入 `ctx`，但调用插件必须注入 `std:timer`。`@deepseek-ai/cordis-plugin-timer` 仍提供该服务，`TimerService` 导入不变。HMR、动态插件沙箱和生成目录已同步更新；若下游插件注入 `timer` 或读取 `ctx.timer`，需要迁移。\n\n## 迁移\n\n1. 在所有 `inject` 数组、`ctx.inject()` 列表、`@Inject()` 装饰器以及 `ctx.get()` / `ctx.provide()` / `ctx.isolate()` / `ctx.intercept()` 调用中，把 `timer` 改为 `std:timer`。\n   ```diff\n   - export const inject = ['timer']\n   + export const inject = ['std:timer']\n   ```\n2. 把直接读取 `ctx.timer` 改为 `ctx.std.timer`（或 `ctx.get('std:timer')`）。混入的 helper 方法名称不变；消费插件调用前声明 `inject: ['std:timer']`。\n3. 如果配置或测试夹具直接写 timer 服务名，按同样方式更新服务键；Loader 行的 `id` 可以继续使用 `timer`。\n4. 确认插件源码中不再有 `'timer'` 服务键、`ctx.timer` 读取或 `inject: ['timer']`，再加载插件并验证 timeout 与 interval helper 正常工作。\n",
+      "affects": {
+        "areas": [
+          "cordis",
+          "ptc",
+          "plugin-config"
+        ],
+        "severity": "breaking",
+        "templateHint": "codemod:timer-to-std-timer",
+        "packages": [
+          "@deepseek-ai/cordis-plugin-timer"
+        ],
+        "configKeys": [
+          "ctx.timer",
+          "ctx.std.timer"
+        ]
+      }
+    },
+    {
+      "id": "cua-helper-build",
+      "scopeVersion": "v0.4.0-alpha.2",
+      "item": "Build the Computer Use helper before starting DSH from source",
+      "summaryEn": "Computer Use providers load prebuilt helpers and accept but ignore sourceSigning and buildTimeoutMs.",
+      "summaryZh": "自动电脑操作提供方改为加载预先构建的辅助程序，仍接受但忽略 sourceSigning 和 buildTimeoutMs 配置。",
+      "links": {
+        "en": "v0.4.0-alpha.2/cua-helper-build/guide.md",
+        "zh": "v0.4.0-alpha.2/cua-helper-build/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 21
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"自动电脑操作提供方改为加载预先构建的辅助程序，仍接受但忽略 sourceSigning 和 buildTimeoutMs 配置。\"\n---\n\n# 从源码启动 DSH 前先构建自动电脑操作辅助程序\n\n[English](guide.md) | 中文\n\n## 变更\n\n以前，从源码运行时，macOS 和 Windows 提供方会在启用时编译原生辅助程序。现在，提供方加载构建时选定的辅助程序。安装版仍使用随包分发的辅助程序。提供方不再使用 `buildTimeoutMs` 和 macOS 的 `sourceSigning` 设置。`@deepseek-ai/dsh-cua/native-build` 不再导出 `buildNativeExecutable`。\n\n## 迁移\n\n1. 已有配置中的 `buildTimeoutMs` 和 `sourceSigning` 可以保留，两者均不影响预构建的辅助程序。如需自定义构建超时，请对构建命令设置时限。安装版和显式指定 `helperPath` 的用户无需调整签名。\n2. 在 macOS 上开发时，把 `sourceSigning.identity` 和 `sourceSigning.keychain` 分别移到构建环境变量 `DSH_CUA_SIGNING_IDENTITY` 和 `DSH_CUA_SIGNING_KEYCHAIN`（绝对路径）中。各个 worktree 复用同一张证书。使用临时签名时，两者都不设置。macOS 的 `official` 构建需要同时设置这两个变量并提供 Developer ID Application 证书，详见 [macOS 提供方](../../../../packages/computer-use/cua-macos/README.zh.md#use-this-package)。\n3. 在源码仓库根目录运行 `pnpm run build:artifacts`。只需重新构建辅助程序时，运行 `pnpm run build:native-cua`。如果插件调用了 `buildNativeExecutable`，请改为在启动前单独构建。Linux 不构建 Windows 辅助程序；在 WSL 中显式挂载 Windows 提供方时，请将 `helperPath` 设为已有可执行文件的绝对路径。\n4. 开启自动电脑操作，重启 DSH，确认权限页显示当前平台的权限状态。如果构建时设置了 `DSH_SKIP_CUA_HELPER_BUILD=1`，请先取消设置并重新构建辅助程序，或指定 `helperPath`。\n",
+      "affects": {
+        "areas": [
+          "other"
+        ],
+        "severity": "behavior",
+        "templateHint": "manual-review",
+        "packages": [
+          "@deepseek-ai/dsh-cua"
+        ],
+        "configKeys": [
+          "sourceSigning.identity",
+          "sourceSigning.keychain"
+        ]
+      }
+    },
+    {
+      "id": "explicit-hostid-workspace-files",
+      "scopeVersion": "v0.4.0-alpha.2",
+      "item": "Pass explicit WorkspaceLocation coordinates to Workspace Files",
+      "summaryEn": "Workspace Files takes a WorkspaceLocation ({ path, hostId? }) across all six RPCs, replaces WorkspaceFileScope.workspaceRoot with roots bindings, and requires absolute paths.",
+      "summaryZh": "Workspace Files 在全部六个 RPC 中改用 WorkspaceLocation（{ path, hostId? }），将 WorkspaceFileScope.workspaceRoot 替换为 roots 绑定，并要求传入绝对路径。",
+      "links": {
+        "en": "v0.4.0-alpha.2/explicit-hostid-workspace-files/guide.md",
+        "zh": "v0.4.0-alpha.2/explicit-hostid-workspace-files/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 22
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"Workspace Files 在全部六个 RPC 中改用 WorkspaceLocation（{ path, hostId? }），将 WorkspaceFileScope.workspaceRoot 替换为 roots 绑定，并要求传入绝对路径。\"\n---\n\n# 向 Workspace Files 传递显式 WorkspaceLocation 坐标\n\n[English](guide.md) | 中文\n\n## 变更\n\n`workspaceFiles` 远程命名空间、`WorkspaceFileScope` 和 `FileAddress` 调整了传输与宿主签名，使执行主机选择显式化。\n\n1. 全部六个 `workspaceFiles` RPC（`read`、`readBytes`、`stat`、`changes`、`list`、`search`）现接收 `(sessionId, location: WorkspaceLocation, ...)`，其中 `location` 为 `{ path, hostId? }`，并要求绝对 `location.path`（`readBytes` 传入绝对 `options.baseFile` 时除外）。\n2. `WorkspaceFileScope` 移除 `workspaceRoot`，改为提供 `roots`，即 `{ host, rootDir }` 绑定列表，通过单一 `workspaceFileScope` 查找统一授权主机选择与目录包含范围。\n3. `sessionFileAddress` 与 `fileAddressFor` 新增可选 `hostId`，在 `dsh-resource://file/session/<sessionId>/<path>` 中编码为 `?host=<hostId>`。\n4. `officeKit.render` 与 `officePreview.open` 现均要求传入绝对路径（相对路径以 `gateway/bad-request` 拒绝）以及包含本机根的 `WorkspaceFileScope`（仅远程 Session 分别以 `document-render/failed`（`reason: 'unavailable'`）与 `workspace-file/host-not-authorized` 拒绝）。\n\n## 迁移\n\n1. 更新所有 `workspaceFiles.read`、`readBytes`、`stat`、`changes`、`list` 与 `search` 调用方，改为传入 `(sessionId, { path, hostId? }, ...)` 与绝对路径（相对 `readBytes` 传入绝对 `options.baseFile`）。\n2. 更新 `WorkspaceFileScope` 的宿主使用方，改为读取 `scope.roots` 而非 `scope.workspaceRoot`，直接调用 `ctx.workspaceFiles` 方法时传入 `{ path, hostId? }`。\n3. 为远程执行主机构造 `FileAddress` 和 `ContextMenuTargetMap['file' | 'directory' | 'image']` 目标时携带 `hostId`，并验证远程文件预览会隐藏本机打开动作且从目标主机读取内容。\n4. 从已打开的 Session 绑定读取 `workingDirectoryHost`，列表行不提供该投影。\n5. 更新 `officeKit.render` 与 `officePreview.open` 调用方，改为传入绝对路径，并在仅远程 Session 上处理缺少本机根的拒绝错误（`officeKit.render` 返回 `reason: 'unavailable'` 的 `document-render/failed`，`officePreview.open` 返回 `workspace-file/host-not-authorized`）。\n",
+      "affects": {
+        "areas": [
+          "workspace",
+          "ptc"
+        ],
+        "severity": "behavior",
+        "templateHint": "codemod:workspace-files-location",
+        "packages": [],
+        "configKeys": [
+          "location.path",
+          "options.baseFile",
+          "officeKit.render",
+          "officePreview.open",
+          "workspaceFiles.read",
+          "scope.roots",
+          "scope.workspaceRoot",
+          "ctx.workspaceFiles"
+        ]
+      }
+    },
+    {
+      "id": "forge-service-domains",
+      "scopeVersion": "v0.4.0-alpha.2",
+      "item": "Forge calls and provider members are grouped by domain",
+      "summaryEn": "Calls on a change request move from ctx.forge to six sub-services, six methods are renamed, ForgeProvider groups its members the same way, and findByHead resolves to a failure instead of rejecting.",
+      "summaryZh": "针对变更请求的调用从 ctx.forge 移到六个子服务，六个方法改名，ForgeProvider 的成员按同样的方式分组，findByHead 失败时返回失败值而不再拒绝。",
+      "links": {
+        "en": "v0.4.0-alpha.2/forge-service-domains/guide.md",
+        "zh": "v0.4.0-alpha.2/forge-service-domains/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 23
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"针对变更请求的调用从 ctx.forge 移到六个子服务，六个方法改名，ForgeProvider 的成员按同样的方式分组，findByHead 失败时返回失败值而不再拒绝。\"\n---\n\n# Forge 的调用与提供方成员按域分组\n\n[English](guide.md) | 中文\n\n## 变更\n\n`@deepseek-ai/dsh-experimental-forge` 中，针对单个变更请求的调用从 `ctx.forge` 移到六个子服务。`register`、`describe`、URL 映射、`findByHead` 与 `readiness` 仍在 `ctx.forge` 上。\n\n| 子服务 | 方法 |\n|---|---|\n| `ctx.forge.status` | `watch`、`watchBrief`、`latest`、`refresh`、`expectChange`、`fetchChecks` |\n| `ctx.forge.actions` | `markReady`、`merge`、`changeState`、`setAutoMerge`、`updateBranch`、`rerunChecks`、`requestReviews`、`reviewerCandidates` |\n| `ctx.forge.code` | `diff`、`fileText`、`fileUrl`、`mergeBase`、`commits`、`compare` |\n| `ctx.forge.review` | `read`（原 `readReview`）、`write`（`writeReview`）、`submit`（`submitReview`）、`viewedFiles`、`setViewed` |\n| `ctx.forge.discussion` | `readDescription`、`readActivity`、`addComment` |\n| `ctx.forge.viewer` | `sources`（原 `viewerSources`）、`list`（`listForViewer`）、`count`（`countForViewer`） |\n\n`ForgeProvider` 按同样的六个名字给成员分组，`review` 与 `viewer` 里的成员同样改名。只能一起工作的成员组成一个嵌套分组：`status.briefs`、`actions.reviewers`、`code.history` 与 `review.viewed`。注册表在分组对象上调用每个方法，所以方法里的 `this` 是所在分组。\n\n提供方的 `findByHead` 和 `ctx.forge.findByHead` 在主机不受服务、请求被拒绝、超时或回答无法读取时返回 `ForgeFailure`，此前是拒绝。forge 没有提供方时抛出 code 为 `FORGE_PROVIDER_UNAVAILABLE` 的 `ForgeError`，提供方拒绝某个参数时抛出 code 为 `FORGE_INVALID_ARGUMENT` 的 `ForgeError`。消息文本不变。\n\n第三方插件调用了上表中被移动的方法、实现了 `ForgeProvider`，或调用了 `findByHead` 时受影响。`forgePanel` Remote 的方法名不变。\n\n## 迁移\n\n1. 在 `inject` 里除 `forge` 外，列出调用的每个子服务；读取未列出的子服务会抛错。\n\n   ```ts\n   export const inject = ['forge', 'forge:status', 'forge:review']\n   ```\n\n2. 按上表移动每个调用：`ctx.forge.watch(…)` 改为 `ctx.forge.status.watch(…)`，`ctx.forge.readReview(…)` 改为 `ctx.forge.review.read(…)`。\n3. 在提供方里把成员移进各自的分组。`status`、`actions` 与 `code` 必须提供；提供方没有某个分组的任何成员时，省略 `review`、`discussion`、`viewer` 或对应的嵌套分组。\n\n   ```ts ignore-check\n   const provider: ForgeProvider = {\n     forge, hosts, label, changeRequestNoun,\n     repositoryFromRemote, changeRequestFromUrl, changeRequestUrl, findByHead, readiness,\n     status: { fetch, snapshotBatchSize, fetchChecks, briefs: { fetchBriefs, briefBatchSize } },\n     actions: { markReady, merge, changeState, reviewers: { requestReviews, reviewerCandidates } },\n     code: { diff, fileText, fileUrl, mergeBase, history: { commits, compare } },\n     review: { read, write, submit, viewed: { viewedFiles, setViewed } },\n     discussion: { readDescription, readActivity, addComment },\n     viewer: { hosts, filters, maxItems, list, count },\n   }\n   ```\n\n4. 在提供方的 `findByHead` 里，把原来抛错的地方改为返回 `{ code, message }`。调用方先检查结果再使用：\n\n   ```ts\n   import type { Context } from '@deepseek-ai/cordis'\n   import type { ForgeRepository } from '@deepseek-ai/dsh-experimental-forge'\n\n   async function count(ctx: Context, repository: ForgeRepository, signal: AbortSignal): Promise<number> {\n     const found = await ctx.forge.findByHead(repository, 'topic', signal)\n     return 'code' in found ? 0 : found.length\n   }\n   ```\n\n5. 运行类型检查，然后与 forge Bundle 一起加载插件，确认已绑定的变更请求显示出状态和评审讨论。\n",
+      "affects": {
+        "areas": [
+          "cordis",
+          "forge"
+        ],
+        "severity": "breaking",
+        "templateHint": "manual:forge-subservices",
+        "packages": [
+          "@deepseek-ai/dsh-experimental-forge",
+          "@deepseek-ai/cordis"
+        ],
+        "configKeys": [
+          "ctx.forge",
+          "ctx.forge.status",
+          "ctx.forge.actions",
+          "ctx.forge.code",
+          "ctx.forge.review",
+          "ctx.forge.discussion",
+          "ctx.forge.viewer",
+          "status.briefs",
+          "actions.reviewers",
+          "code.history",
+          "review.viewed",
+          "ctx.forge.findByHead"
+        ]
+      }
+    },
+    {
+      "id": "input-trigger",
+      "scopeVersion": "v0.4.0-alpha.2",
+      "item": "Input trigger service and menu",
+      "summaryEn": "Custom Web compositions need the input trigger service alongside the candidate menu.",
+      "summaryZh": "自定义 Web 组合需要在候选菜单之外挂载输入触发服务。",
+      "links": {
+        "en": "v0.4.0-alpha.2/input-trigger/guide.md",
+        "zh": "v0.4.0-alpha.2/input-trigger/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 24
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"自定义 Web 组合需要在候选菜单之外挂载输入触发服务。\"\n---\n\n# 输入触发服务和菜单\n\n[English](guide.md) | 中文\n\n## 变更\n\n`@deepseek-ai/dsh-client-ui-input-trigger` 显示候选菜单，不再提供 `inputTriggers`。标准 Web 组合已包含触发服务和菜单。\n\n## 迁移\n\n1. 如果自定义组合直接挂载了菜单，请同时挂载 `@deepseek-ai/dsh-client-input-trigger`。\n2. 从 `@deepseek-ai/dsh-client-input-trigger/client` 导入 `InputTriggerService` 和 `InputTriggerController` 的运行时值。\n3. 启用命令后，在输入框中键入 `/`，确认出现候选项。\n",
+      "affects": {
+        "areas": [
+          "client-ui",
+          "plugin-config"
+        ],
+        "severity": "behavior",
+        "templateHint": "manual-review",
+        "packages": [
+          "@deepseek-ai/dsh-client-ui-input-trigger",
+          "@deepseek-ai/dsh-client-input-trigger"
+        ],
+        "configKeys": []
+      }
+    },
+    {
+      "id": "ptc-remove-execution-mode",
+      "scopeVersion": "v0.4.0-alpha.2",
+      "item": "Node PTC runtime mode convergence",
+      "summaryEn": "@deepseek-ai/dsh-ptc-runtime-node removes executionMode, scriptPersistence, replScoped, and ./configuration; CuaAccess drops ptcConfiguration().writable and dynamic persistence enablement.",
+      "summaryZh": "@deepseek-ai/dsh-ptc-runtime-node 移除 executionMode、scriptPersistence、replScoped 与 ./configuration；CuaAccess 移除 ptcConfiguration().writable 与动态持久化写入。",
+      "links": {
+        "en": "v0.4.0-alpha.2/ptc-remove-execution-mode/guide.md",
+        "zh": "v0.4.0-alpha.2/ptc-remove-execution-mode/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 25
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"@deepseek-ai/dsh-ptc-runtime-node 移除 executionMode、scriptPersistence、replScoped 与 ./configuration；CuaAccess 移除 ptcConfiguration().writable 与动态持久化写入。\"\n---\n\n# Node PTC 运行时执行模式收敛\n\n[English](guide.md) | 中文\n\n## 变更\n\n`@deepseek-ai/dsh-ptc-runtime-node` 现在始终使用严格模式的 `scoped-repl` 求值器执行程序（`retainsState: true`）。`executionMode`、`scriptPersistence` 与 `replScoped` 配置键（`NodeConfig` 与 `CuaConfig` 拒绝非默认值，原默认值 `executionMode: 'persistent-in-memory'`、`scriptPersistence: false`、`replScoped: true` 作为无效果值静默接受）以及 `@deepseek-ai/dsh-ptc-runtime-node/configuration`（`resolvePersistentExecution`）均已移除。跨调用状态保留取决于 `PtcRunRequest` 是否传入 `stateOwner`：`run_code` 在常规策略调用中传入 Agent（每个存活所有者常驻一个进程，默认 512 MiB V8 堆上限且无空闲过期回收），一次性沙箱提权以及共享活动 PTC 运行时下的常规策略嵌套调用则省略 `stateOwner` 并使用临时进程，不继承外层保留变量。\n\n原非默认配置的语法与语义发生变化：原 `per-call` 按异步函数体执行且支持顶层 `return`（`scoped-repl` 下顶层 `return` 会被拒绝）；原 `vm-script` 按非严格脚本语句求值；原 `replScoped: false` 使用非严格 Node REPL 并支持 `_` 与 `_error`。在 `@deepseek-ai/dsh-cua` 中，`CuaAccess.ptcConfiguration()` 现在仅返回 `{ persistent }`（不再含 `writable`），`enablePersistentPtc()` 在缺少或非持久 `ptcRuntime` 时直接拒绝，不再改写 profile 配置。\n\n## 迁移\n\n1. 从 `cordis.yml`、patch 和 overlay 的 `@deepseek-ai/dsh-ptc-runtime-node` 与 `@deepseek-ai/dsh-cua`（`standaloneRunCode.runtime`）配置中移除 `executionMode`、`scriptPersistence` 与 `replScoped`。\n2. 移除对 `@deepseek-ai/dsh-ptc-runtime-node/configuration` 的导入；改用 `runtime.retainsState` 并结合调用方是否传入 `stateOwner` 判断是否保留状态。\n3. 更新 `@deepseek-ai/dsh-cua` 中 `CuaAccess` 的 Remote 消费方，不再读取 `ptcConfiguration().writable` 或依赖 `enablePersistentPtc()` 修改 profile 配置。\n4. 将原 `per-call` 配置中包含顶层 `return` 的 `run_code` 程序或夹具改写为 `scoped-repl` 语句，并调整原先依赖非严格全局绑定或 `_`/`_error` 的 `vm-script` / `replScoped: false` 代码。\n5. 加载配置并运行一次 `run_code` 调用，确认配置校验通过且按 `scoped-repl` 语义正常执行。\n",
+      "affects": {
+        "areas": [
+          "ptc",
+          "plugin-config",
+          "storage"
+        ],
+        "severity": "breaking",
+        "templateHint": "manual:ptc-scoped-repl",
+        "packages": [
+          "@deepseek-ai/dsh-ptc-runtime-node",
+          "@deepseek-ai/dsh-cua"
+        ],
+        "configKeys": [
+          "cordis.yml",
+          "standaloneRunCode.runtime",
+          "runtime.retainsState"
+        ]
+      }
+    },
+    {
+      "id": "session-search-remote-stream",
+      "scopeVersion": "v0.4.0-alpha.2",
+      "item": "`session/searchStream` replaces the `session/search` Remote endpoint",
+      "summaryEn": "The unary session/search Remote endpoint was removed; Clients and access roles use the streamed session/searchStream endpoint instead.",
+      "summaryZh": "一元 Remote 端点 session/search 已移除；客户端与访问角色改用流式端点 session/searchStream。",
+      "links": {
+        "en": "v0.4.0-alpha.2/session-search-remote-stream/guide.md",
+        "zh": "v0.4.0-alpha.2/session-search-remote-stream/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 26
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"一元 Remote 端点 session/search 已移除；客户端与访问角色改用流式端点 session/searchStream。\"\n---\n\n# `session/searchStream` 取代 `session/search` Remote 端点\n\n[English](guide.md) | 中文\n\n## 变更\n\n在此版本之前，Session 控制器公开一元 Remote 端点 `session/search`，通过 `ctx.remote.session.search({ query })` 调用，一次返回一页有界的内容命中。该端点已移除。流式端点 `session/searchStream` 是 Remote 连接上唯一的会话内容搜索：它按索引的排序逐批发送 `matches` 帧，最后发送一个携带 `hasMore`、`available` 与 `complete` 的 `done` 帧。\n\n受影响的是经 Web 连接调用 `session/search` 的客户端插件与脚本，以及列出 `session/search` action 的 remote-access 角色。调用已移除的端点会失败；只列出 `session/search` 的角色不再授予搜索权限。\n\n## 迁移\n\n1. 把每个 `ctx.remote.session.search({ query })` 调用替换为遍历 `ctx.remote.session.searchStream({ query, archived: 'include' }, signal)`。收集每个 `matches` 帧的 `items`，并从最后的 `done` 帧读取 `hasMore`、`available` 与 `complete`。`archived: 'include'` 保留已移除端点会返回的已归档会话；省略它则不返回这些会话。\n2. 在每个列出 `session/search` 的 remote-access 角色中改为列出 `session/searchStream`，包括准入调用的 `global` 角色和准入每条命中的 `session` 角色。\n3. 以持有更新后角色的非 owner 身份执行一次搜索以确认迁移：流以 `done` 帧结束，且只返回这些角色准入的会话中的命中。\n",
+      "affects": {
+        "areas": [
+          "session",
+          "client-ui",
+          "ptc"
+        ],
+        "severity": "breaking",
+        "templateHint": "manual:session-search-stream",
+        "packages": [],
+        "configKeys": []
+      }
+    },
+    {
+      "id": "session-search-service",
+      "scopeVersion": "v0.4.0-alpha.2",
+      "item": "Session content search moved to the session search provider",
+      "summaryEn": "Session content search, in the sidebar and in the experimental model search tools, moved to the ctx.sessionSearch provider; the model search tools changed their parameters.",
+      "summaryZh": "侧边栏与实验性模型搜索工具中的会话内容搜索改由 ctx.sessionSearch 提供方承担；模型搜索工具的参数有变化。",
+      "links": {
+        "en": "v0.4.0-alpha.2/session-search-service/guide.md",
+        "zh": "v0.4.0-alpha.2/session-search-service/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 27
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"侧边栏与实验性模型搜索工具中的会话内容搜索改由 ctx.sessionSearch 提供方承担；模型搜索工具的参数有变化。\"\n---\n\n# 会话内容搜索改由会话搜索提供方承担\n\n[English](guide.md) | 中文\n\n## 变更\n\n在此版本之前，侧边栏内容搜索以及可选 `@deepseek-ai/dsh-experimental-session-search` 配置包中的 `session_search` 与 `session_event_search` 工具使用 `ctx.sessionQuery` 的全文索引。只有配置文件在 `session-query-sqlite` 行上设置 `openAt` 后，该索引才会打开；可选配置包则挂载自己的内存副本。\n\n现在两者都通过 `ctx.sessionSearch` 搜索，由 base 与 Web 配置包中的 `session-search-sqlite` 行提供。它通过配置文件的会话持久化读取会话（包括默认的 JSONL 存储），并按存储来源和索引设置在 `<DSH 主目录>/cache/session-search/` 中选择文件。查询在大小写折叠后匹配任意子串，因此词的片段、数字与 CJK 文本都能匹配。`session-query-sqlite` 的 `openAt` 设置不再影响搜索。\n\n两个模型搜索工具的参数有变化：移除了 `availability`、`event_types`、`event_surfaces` 与 `surfaces`，新增可选的 `fields` 列表，用于选择标题、用户提示、回复、思考内容、工具调用或工具结果。\n\n## 迁移\n\n1. 如果只是为了启用内容搜索而在 `session-query-sqlite` 行上添加了 `openAt` 覆盖，请将其移除；它不再影响搜索。\n2. 从调用 `session_search` 或 `session_event_search` 的提示词、技能或脚本中移除已删除的参数，需要缩小搜索范围时传入 `fields`。\n3. 在侧边栏中搜索早先某条回复里的词以确认迁移：结果会显示包含该词的摘要。\n",
+      "affects": {
+        "areas": [
+          "cordis",
+          "session",
+          "client-ui",
+          "llm"
+        ],
+        "severity": "behavior",
+        "templateHint": "manual-review",
+        "packages": [
+          "@deepseek-ai/dsh-experimental-session-search"
+        ],
+        "configKeys": [
+          "ctx.sessionQuery",
+          "ctx.sessionSearch"
+        ]
+      }
+    },
+    {
+      "id": "subagent-fork-step",
+      "scopeVersion": "v0.4.0-alpha.2",
+      "item": "History and preset selection for local forks",
+      "summaryEn": "A local fork can inherit events before the first completed turn, including the turn start that locks the child’s preset.",
+      "summaryZh": "进程内 fork 现在可以继承首轮结束前的事件，包括锁定子 agent 预设的轮次开始事件。",
+      "links": {
+        "en": "v0.4.0-alpha.2/subagent-fork-step/guide.md",
+        "zh": "v0.4.0-alpha.2/subagent-fork-step/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 28
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"进程内 fork 现在可以继承首轮结束前的事件，包括锁定子 agent 预设的轮次开始事件。\"\n---\n\n# 进程内 fork 的历史继承与预设选择\n\n[English](guide.md) | 中文\n\n## 变更\n\n此前，进程内 fork 只继承到上一轮结束。现在，插件调用 `ctx.subagents.startActivation()` 时，子 agent 继承父级已记录的全部事件，正在执行的步骤除外。即使父级尚未开始首轮或处于空闲状态，继承的日志也可能包含排队输入。子 agent 不会处理这些输入。\n\n此前，插件在父 agent 的首轮发起 fork 时，可以在子 agent 的 `agent/created` 监听器中另选预设。现在，首轮开始前仍可另选预设。只要子 agent 继承了已记录预设下的 `turn/start`，即使首步尚未开始，`ctx.agentPresets.select()` 也会以 `agent-preset/locked` 拒绝请求。\n\n## 迁移\n\n1. 如果子 agent 需要继承父级历史，保留 `provider: 'fork'`，并移除子 agent 的 `agent/created` 监听器中选择预设的操作。继承的日志可能以任意事件结尾，请用 `session.inheritedEventCount` 定位子 agent 自己的事件。\n2. 如果子 agent 需要独立的预设，调用 `ctx.subagents.startActivation()` 时传入 `provider: 'spawn'`、`agentPreset` 和完整的任务说明 `prompt`。spawn 不继承父级历史。\n3. 在父 agent 的首轮第一步委派任务。确认子 agent 创建成功，且首次模型请求包含预期预设提供的工具。\n",
+      "affects": {
+        "areas": [
+          "cordis",
+          "agent",
+          "session",
+          "plugin-config"
+        ],
+        "severity": "behavior",
+        "templateHint": "manual-review",
+        "packages": [],
+        "configKeys": [
+          "session.inheritedEventCount"
+        ]
+      }
+    },
+    {
+      "id": "team-menu-default",
+      "scopeVersion": "v0.4.0-alpha.2",
+      "item": "Team mode for new Sessions",
+      "summaryEn": "The Agent teamwork switch also sets the default for new root Sessions.",
+      "summaryZh": "智能体团队协作开关也会设置新根 Session 的默认值。",
+      "links": {
+        "en": "v0.4.0-alpha.2/team-menu-default/guide.md",
+        "zh": "v0.4.0-alpha.2/team-menu-default/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 29
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"智能体团队协作开关也会设置新根 Session 的默认值。\"\n---\n\n# 新 Session 的 Team 模式\n\n[English](guide.md) | 中文\n\n## 变更\n\n模型与推理等级菜单原先只改变当前会话树的模式。现在菜单还会将选择保存为新根 Session 的默认值 `agent-team.defaultEnabled`，重启后仍然生效。\n\n`TeamService.Config(raw)` 返回的已解析配置中，`defaultEnabled` 现在是实时引用。`ctx.plugin(TeamService, config)` 和 `new TeamService(ctx, config)` 仍接受原始配置，其中 `defaultEnabled?: boolean` 保持不变。\n\n## 迁移\n\n1. 如需只在一个 Session 中使用 Team 模式，请先在该 Session 中开启，再到新建的根 Session 中打开**智能体团队协作**面板，关闭开关。\n2. 再新建一个根 Session，确认其 Team 模式已关闭，最初的 Session 仍然开启。\n3. 若使用 `ConstructorParameters<typeof TeamService>[1]` 表示原始输入类型，请改用 `@deepseek-ai/dsh-agent-team` 导出的 `Config`。\n4. 对于 `const resolved = TeamService.Config(raw)`，让 TypeScript 推断类型，或使用 `ReturnType<typeof TeamService.Config>`。调用 `resolved.defaultEnabled.get()` 读取当前布尔值。\n",
+      "affects": {
+        "areas": [
+          "agent",
+          "session"
+        ],
+        "severity": "behavior",
+        "templateHint": "manual-review",
+        "packages": [
+          "@deepseek-ai/dsh-agent-team"
+        ],
+        "configKeys": []
+      }
+    },
+    {
+      "id": "transcript-width-variables",
+      "scopeVersion": "v0.4.0-alpha.2",
+      "item": "Size transcript content from the message column",
+      "summaryEn": "Content that a plugin renders inside the Chat transcript no longer inherits the Conversation's two content-width variables.",
+      "summaryZh": "插件在 Chat 正文中渲染的内容不再继承 Conversation 的两个内容宽度变量。",
+      "links": {
+        "en": "v0.4.0-alpha.2/transcript-width-variables/guide.md",
+        "zh": "v0.4.0-alpha.2/transcript-width-variables/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 30
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: 插件在 Chat 正文中渲染的内容不再继承 Conversation 的两个内容宽度变量。\n---\n\n# 按消息列确定正文内容的宽度\n\n[English](guide.md) | 中文\n\n## 变更\n\n插件的样式表原来可以在 Conversation 内的任何位置读取 `--dsh-chat-content-width` 和 `--dsh-composer-card-max-width`。现在 Chat 正文的消息列会为其中的内容重置这两个变量，因为窗口、侧栏或宽度拖拽条的每次变化都会让整段正文重算样式。因此，在 `conversation.chat.node` 或消息内其他 slot 的渲染组件中，`var()` 会取它的回退值；没有回退值的声明会失效。\n\n消息列之外的内容不受影响：输入区及其停靠区、首页、`conversation.chat.aside` slot 和其他 View 仍然继承这两个变量。\n\n## 迁移\n\n1. 在正文渲染组件的样式表中查找这两个变量名。\n2. 把宽度 `var(--dsh-chat-content-width)` 改为 `100%`：正文中的一行与消息列同宽。\n3. 把跟随用户消息气泡的上限 `min(calc(var(--dsh-chat-content-width, 748px) * 0.702), 82%)` 改为 `min(var(--dsh-chat-bubble-max-width, calc(748px * 0.702)), 82%)`。其他比例直接写成该行的百分比。\n4. 打开一个显示这些内容的会话，拖动正文旁边的宽度拖拽条。内容在消息列中所占的比例保持不变。\n",
+      "affects": {
+        "areas": [
+          "session",
+          "client-ui",
+          "plugin-config"
+        ],
+        "severity": "breaking",
+        "templateHint": "manual-review",
+        "packages": [],
+        "configKeys": [
+          "conversation.chat.node",
+          "conversation.chat.aside"
+        ]
+      }
+    },
+    {
+      "id": "workspace-session-stop-session-ids",
+      "scopeVersion": "v0.4.0-alpha.2",
+      "item": "Session stop requests carry several Sessions",
+      "summaryEn": "The workspace/session-stop request carries a list of Session ids, and the event also stops and releases the Sessions of a permanent deletion.",
+      "summaryZh": "workspace/session-stop 请求改为携带会话 id 列表，该事件还会停止并释放永久删除中的会话。",
+      "links": {
+        "en": "v0.4.0-alpha.2/workspace-session-stop-session-ids/guide.md",
+        "zh": "v0.4.0-alpha.2/workspace-session-stop-session-ids/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 31
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"workspace/session-stop 请求改为携带会话 id 列表，该事件还会停止并释放永久删除中的会话。\"\n---\n\n# 会话停止请求携带多个会话\n\n[English](guide.md) | 中文\n\n## 变更\n\n`@deepseek-ai/dsh-workspace` 的 `workspace/session-stop` 事件现在接收 `SessionStopRequest` `{ sessionIds }`，不再接收 `SessionActivityRequest` `{ sessionId }`。带 `stopActivity: true` 的归档以被归档的那个会话派发它。永久删除会话会在获取写锁之前以删除集合的全部成员（root 在前）派发一次，并最多等待 `deleteReleaseTimeoutMs`。\n\n监听器必须为列出的每个会话停止自己拥有的工作，并释放为该会话持有的资源，例如 Agent handle。它不需要区分归档和删除。任务注册表接缝现在以原因 `session stopped` kill 任务，不再使用 `session archived`。\n\n## 迁移\n\n1. 把每个 `workspace/session-stop` 监听器中的 `({ sessionId }) => …` 改为 `({ sessionIds }) => …`，并处理列出的每个会话。\n2. 监听器标注请求类型的地方，把 `SessionActivityRequest` 改为 `SessionStopRequest`。\n3. 在监听器中释放插件为每个会话持有的 Agent handle 和其他资源；没有在 `deleteReleaseTimeoutMs` 内完成的监听器会让删除失败。\n4. 匹配 kill 原因 `session archived` 的代码改为匹配 `session stopped`。\n5. 对插件做类型检查，然后归档一个有工作在运行的会话，确认你的工作已停止。\n",
+      "affects": {
+        "areas": [
+          "cordis",
+          "session",
+          "workspace"
+        ],
+        "severity": "behavior",
+        "templateHint": "codemod:workspace-session-stop-list",
+        "packages": [
+          "@deepseek-ai/dsh-workspace"
+        ],
+        "configKeys": []
+      }
+    },
+    {
+      "id": "agent-carrier",
+      "scopeVersion": "v0.4.0-alpha.1",
+      "item": "Replace `agentCarrier(agent)` with `scopeTarget(agent, agent)`",
+      "summaryEn": "The agent package no longer exports agentCarrier for scoped Cordis dispatch.",
+      "summaryZh": "Agent 包不再导出用于按作用域分发 Cordis 事件的 agentCarrier。",
+      "links": {
+        "en": "v0.4.0-alpha.1/agent-carrier/guide.md",
+        "zh": "v0.4.0-alpha.1/agent-carrier/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 37
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"Agent 包不再导出用于按作用域分发 Cordis 事件的 agentCarrier。\"\n---\n\n# 用 `scopeTarget(agent, agent)` 替换 `agentCarrier(agent)`\n\n[English](guide.md) | 中文\n\n## 变更\n\n`@deepseek-ai/dsh-agent` 不再导出 `agentCarrier`。使用 `agentEvents(ctx, agent)` 的插件已经默认使用相同的事件目标。\n\n## 迁移\n\n1. 如果把 `agentCarrier(agent)` 作为第三个参数传给 `agentEvents`，省略该参数。\n2. 直接分发 Cordis 事件时，从 `@deepseek-ai/dsh-scope` 导入 `scopeTarget`，将 `agentCarrier(agent)` 替换为 `scopeTarget(agent, agent)`。按需为插件声明该包依赖。\n3. 移除 `agentCarrier` 导入。对插件运行类型检查，确认限定在某个 Agent 作用域内的监听器只收到该 Agent 的事件。\n",
+      "affects": {
+        "areas": [
+          "cordis",
+          "agent",
+          "ptc"
+        ],
+        "severity": "breaking",
+        "templateHint": "codemod:agent-carrier-scope-target",
+        "packages": [
+          "@deepseek-ai/dsh-agent",
+          "@deepseek-ai/dsh-scope"
+        ],
+        "configKeys": []
+      }
+    },
+    {
+      "id": "auxiliary-models",
+      "scopeVersion": "v0.4.0-alpha.1",
+      "item": "Move auxiliary requests to `auxiliary-model`",
+      "summaryEn": "Auxiliary model settings replace title and Timeline overrides and the two paid translation providers.",
+      "summaryZh": "辅助模型设置取代了标题和时间线的模型配置以及两种付费翻译提供方。",
+      "links": {
+        "en": "v0.4.0-alpha.1/auxiliary-models/guide.md",
+        "zh": "v0.4.0-alpha.1/auxiliary-models/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 38
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"辅助模型设置取代了标题和时间线的模型配置以及两种付费翻译提供方。\"\n---\n\n# 将辅助请求迁移到 `auxiliary-model`\n\n[English](guide.md) | 中文\n\n## 变更\n\n会话标题、时间线报告和模型翻译优先使用登录账号的 DeepSeek Flash，其次使用 API 密钥的 Flash，最后使用主模型。接收对话内容并计费的提供方可能因此改变。自动审查默认仍使用主模型。两种标题策略共用一项设置。\n\n辅助模型与主模型来自不同提供商时，仍遵循现有的[会话日志上传设置](../../../../packages/session/session-log-deepseek/README.zh.md#configuration)。即使是发给 DeepSeek 的标题请求，也可能包含待上传的会话事件和环境信息。如需关闭额外的日志上传，请将 `session-log-deepseek` 条目的 `config.enabled` 设为 `false`。任务输入和模型选择保持不变。\n\n加载器在激活前验证各插件的配置。保留旧的时间线推理等级会导致整个时间线插件无法启动，迁移后即可恢复。直接忽略旧字段可能改变定时请求的推理等级和费用。旧翻译限制不等于默认值时，翻译插件也会停止加载，以免改变请求时限和输出上限。\n\n## 迁移\n\n1. 在 `cordis.patch.yml` 中，将标题提供方的 `provider` 和 `model` 一起移到 `auxiliary-model-session-title` 行的 `config.model` 下。将 `timeline-experimental` 的 `reportReasoningEffort` 移到 `auxiliary-model-timeline-report` 行的 `config.reasoningEffort`。将任务模型设为 `primary` 可跟随当前对话选用的主模型，设为 `auxiliary` 可使用共享辅助模型。要固定模型，请指定一对 `provider` 和 `model`。若模型不支持任务明确指定的推理等级，请求会在发送前失败。标题和翻译默认使用模型支持的最低推理等级。共用的 `auxiliary-model` 行在 `config` 下直接设置 `model`、`reasoningEffort` 和有序的 `candidates`。`model` 接受 `automatic` 或一对 `provider` 和 `model`。自定义 TypeScript 标题提供方在启动时调用 `bindSessionTitleModel(ctx)`，用返回的 `slot` 替换 `SessionTitleLlmPreparedRequest` 中的 `selectReasoningEffort`。\n2. 将 `translator` 和 `cot-translation` 的 `provider` 中的 `deepseek-account` 或 `deepseek-official` 改为 `llm`。`bing` 和 `google` 保持不变。将 `translator` 的 `deepseekTimeoutMs` 和 `deepseekMaxOutputTokens` 改为 `llmTimeoutMs` 和 `llmMaxOutputTokens`。TypeScript 调用方用 `LlmTranslationSpec` 和字面量 `llm` 替代 `PaidTranslationSpec` 和 `PaidTranslationProvider`。\n3. 以下示例继续使用 API 密钥调用 Flash 翻译并关闭思考。请替换为原有的标题模型和时间线推理等级。原先未指定等级时请省略该字段。要使用账号提供的 Flash，请将提供方改为 `deepseek-account`。每个补丁会替换目标行的整个配置。\n\n   ```yaml\n   - id: auxiliary-model-session-title\n     config: { model: primary }\n   - id: auxiliary-model-timeline-report\n     config: { model: primary, reasoningEffort: low }\n   - id: auxiliary-model-translation\n     config:\n       model: { provider: deepseek-official, model: deepseek-flash }\n       reasoningEffort: 'off'\n   ```\n\n4. 运行 `dsh web --dump-config` 核对显式覆盖值。输出省略了配置模式的默认值。若 `auxiliary-model` 行没有 `config.model`，请求时使用 `automatic`。在**设置 → 模型**中核对默认值，在**插件**中核对各项任务。如需使用模型翻译，将**翻译服务**设为**所选模型**并保存。复用原付费译文需要相同的提供方、模型、输出上限和显式指定的 `off` 推理等级。省略等级可能触发新的付费请求。\n",
+      "affects": {
+        "areas": [
+          "ptc",
+          "llm"
+        ],
+        "severity": "behavior",
+        "templateHint": "config:auxiliary-model",
+        "packages": [],
+        "configKeys": [
+          "config.enabled",
+          "cordis.patch.yml",
+          "config.model",
+          "config.reasoningEffort"
+        ]
+      }
+    },
+    {
+      "id": "compaction-pressure-trigger",
+      "scopeVersion": "v0.4.0-alpha.1",
+      "item": "`@deepseek-ai/dsh-compaction-basic` computes its pressure trigger without the output cap",
+      "summaryEn": "@deepseek-ai/dsh-compaction-basic no longer deducts the request output cap from its pressure trigger and defaults to thresholdRatio 0.9 and headroomTokens 32768; a trigger that leaves a summary request less than minSummaryTokens of output is a configuration error.",
+      "summaryZh": "@deepseek-ai/dsh-compaction-basic 的压力触发阈值不再扣除请求输出上限，默认值改为 thresholdRatio 0.9、headroomTokens 32768；触发阈值留给摘要请求的输出不足 minSummaryTokens 时是配置错误。",
+      "links": {
+        "en": "v0.4.0-alpha.1/compaction-pressure-trigger/guide.md",
+        "zh": "v0.4.0-alpha.1/compaction-pressure-trigger/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 39
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"@deepseek-ai/dsh-compaction-basic 的压力触发阈值不再扣除请求输出上限，默认值改为 thresholdRatio 0.9、headroomTokens 32768；触发阈值留给摘要请求的输出不足 minSummaryTokens 时是配置错误。\"\n---\n\n# `@deepseek-ai/dsh-compaction-basic` 计算压力触发阈值时不再扣除输出上限\n\n[English](guide.md) | 中文\n\n## 变更\n\n设 `W` 为路由模型的上下文窗口，`O` 为请求的输出上限，自动压缩以前在 `floor(min(W × thresholdRatio, W − O − headroomTokens))` 处开始，默认值为 `0.8` 和 `65536`。\n\n现在它在 `floor(min(W × thresholdRatio, W − headroomTokens))` 处开始，默认值为 `0.9` 和 `32768`。`O` 不再扣除；请求的输入留下的空间不足其输出上限时，请求以调低后的上限发送。默认的 DeepSeek 路由（窗口 1,048,576 tokens，上限 256,000 tokens）在 943,718 tokens 处压缩，以前是 727,040。挂载这一行的所有组合都会更晚压缩，设置了 `thresholdRatio` 或 `headroomTokens` 的组合也一样。\n\n三条规则随公式一起变化：\n\n- 摘要输出上限 `maxTokens` 跟随已配置的 `headroomTokens`，否则默认为 `65536`。\n- 没有设置 `summarizationProvider` 与 `summarizationModel` 时，触发阈值必须给摘要请求留出 `minSummaryTokens` 的输出：`min(maxTokens, room − margin)` 必须达到这个值，其中 `room = W − trigger`，`margin = min(32768, room ÷ 4)`。否则该模型上第一次请求之后的步骤会记录一次 `step compaction failed: compaction-basic: <provider>/<model> compacts at … tokens …`，并跳过它的自动压缩；切换到该模型会以 `MODEL_SWITCH_COMPACTION_FAILED` 失败。由低于 `21846` 的 `headroomTokens` 决定触发阈值时，除非 `maxTokens` 或 `minSummaryTokens` 不超过它的四分之三，否则这项检查不通过。\n- 窗口不大于 `O` 只在 `retainTail: true` 且使用 `retainRatio` 时是错误。\n\n## 迁移\n\n1. 要保持某条路由原来的触发阈值，把它的输出上限加到 `headroomTokens` 上；原来没有设置 `thresholdRatio` 的，设置 `thresholdRatio: 0.8`；原来没有设置 `maxTokens` 的，也要设置，因为摘要上限会跟随已配置的余量。以默认的 DeepSeek 路由为例：\n\n   ```yaml\n   - name: '@deepseek-ai/dsh-compaction-basic'\n     config:\n       thresholdRatio: 0.8\n       headroomTokens: 321536\n       maxTokens: 65536\n   ```\n\n   要采用新的触发阈值，不需要修改，也可以删掉只是重复原默认值的设置。\n\n2. 对每个 `headroomTokens` 较小的 `modelPolicies` 条目，比较 `ceil(minSummaryTokens × 4 ÷ 3)` 与 `W − trigger`；`minSummaryTokens` 默认为 `min(16384, maxTokens)`。前者更大时，调高 `headroomTokens`、调低 `thresholdRatio`，或调低 `maxTokens` 或 `minSummaryTokens`：\n\n   ```yaml\n   - name: '@deepseek-ai/dsh-compaction-basic'\n     config:\n       modelPolicies:\n         - provider: local\n           model: small-context\n           headroomTokens: 4096\n           maxTokens: 2048\n   ```\n\n3. 在每个已配置的模型上运行一个至少有两次模型请求的会话，因为这项检查在第一次请求之后才进行。日志中没有 `step compaction failed: compaction-basic:` 警告，增长到触发阈值以上的会话记录了 `compaction/start`。\n",
+      "affects": {
+        "areas": [
+          "plugin-config"
+        ],
+        "severity": "breaking",
+        "templateHint": "config:compaction-pressure-trigger",
+        "packages": [
+          "@deepseek-ai/dsh-compaction-basic"
+        ],
+        "configKeys": []
+      }
+    },
+    {
+      "id": "cordis-associate-colon",
+      "scopeVersion": "v0.4.0-alpha.1",
+      "item": "Cordis associated service keys use `:` instead of `.`",
+      "summaryEn": "Cordis associated service keys now use `:` instead of `.` (`remote:<namespace>`, `connection:authentication`, `uiSession:sessionStatus`); property access stays dotted, and silent `.` compatibility will be removed in a later breaking release.",
+      "summaryZh": "Cordis 关联服务键名现在使用 `:` 而非 `.`（`remote:<namespace>`、`connection:authentication`、`uiSession:sessionStatus`）；属性访问写法保持 `.` 不变；运行时仍接受旧 `.` 键名且不输出告警，该兼容将在后续破坏性发布中移除。",
+      "links": {
+        "en": "v0.4.0-alpha.1/cordis-associate-colon/guide.md",
+        "zh": "v0.4.0-alpha.1/cordis-associate-colon/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 40
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"Cordis 关联服务键名现在使用 `:` 而非 `.`（`remote:<namespace>`、`connection:authentication`、`uiSession:sessionStatus`）；属性访问写法保持 `.` 不变；运行时仍接受旧 `.` 键名且不输出告警，该兼容将在后续破坏性发布中移除。\"\n---\n\n# Cordis 关联服务键名改用 `:` 替代 `.`\n\n[English](guide.md) | 中文\n\n## 变更\n\nCordis 现在使用 `:` 而非 `.` 解析关联子服务，与上游 [cordiverse/cordis#383](https://github.com/cordiverse/cordis/pull/383) 的改动一致（不含 `std` 命名空间）。三组内置关联服务的键名发生变更，而 `ctx` 上的 JavaScript 属性访问保持 `.` 不变：\n\n| 旧服务键名 | 新服务键名 | 不变的属性访问写法 |\n|---|---|---|\n| `remote.<namespace>` | `remote:<namespace>` | `ctx.remote.<namespace>` |\n| `connection.authentication` | `connection:authentication` | `ctx.connection.authentication` |\n| `uiSession.sessionStatus`（及 `uiSession.<name>`） | `uiSession:sessionStatus`（及 `uiSession:<name>`） | `ctx.uiSession.sessionStatus` |\n\n影响范围：在 `inject`、`ctx.inject()`、`ctx.get()`、`ctx.set()`、`ctx.provide()`、`ctx.isolate()`、`ctx.intercept()` 或 Loader `isolate` / `intercept` 配置键中引用关联服务键名的下游插件、扩展、测试与 `cordis.yml` / 补丁项，以及使用 `Service.tracker.associate` 定义自定义关联服务的插件。\n\n当前版本中，内嵌的 `@deepseek-ai/cordis` 与 `@deepseek-ai/cordis-plugin-loader` 在上述服务键名位置提供不输出告警的 `.` → `:` 规范化兼容（补丁 P19），使用旧 `.` 键名的下游插件仍可正常运行。该兼容层为过渡方案，将在后续破坏性发布窗口中移除，建议尽快迁移到 `:`。\n\n`pnpm run verify-cordis-service-keys` 要求 DSH 第一方源码与其随附的 Cordis YAML 配置中的服务键名由一个或多个以 `:` 连接的 JavaScript 标识符组成，不允许出现其他字符。运行时并不校验这条语法：它只把 `.` 规范化为 `:`，因此 `foo-bar`、`foo/bar` 这类既有服务键名仍然可用，无需改名。\n\n## 迁移\n\n1. 将插件 `inject` 声明、`ctx.inject()`、`ctx.get()`、`ctx.set()`、`ctx.provide()`、`ctx.isolate()` 与 `ctx.intercept()` 中的关联服务键名从 `.` 改为 `:`，保留 `ctx.<parent>.<child>` 属性访问不变：\n   ```diff\n   - export const inject = ['remote', 'remote.goals']\n   + export const inject = ['remote', 'remote:goals']\n   ```\n2. 在 Host 认证插件和自定义提供方中将 `connection.authentication` 改为 `connection:authentication`，在 Client 插件和测试中将 `uiSession.sessionStatus`（以及自定义的 `uiSession.<name>`）改为 `uiSession:sessionStatus`。\n3. 在 `cordis.yml` 与 bundle 补丁文件中，将 `isolate` 或 `intercept` 下的关联服务键名从 `.` 改为 `:`。\n4. 如果插件通过 `Service.tracker.associate` 在可追踪父服务下注册了自定义关联子服务，改为以 `<associate>:<prop>` 而非 `<associate>.<prop>` 注册和注入该子服务。\n5. 检索插件源码与配置文件中 `ctx.` 属性访问之外的 `'remote.`、`\"remote.`、`connection.authentication` 和 `uiSession.sessionStatus`，确认已全部替换，再在更新后的运行时中加载并验证插件。\n",
+      "affects": {
+        "areas": [
+          "cordis",
+          "session",
+          "security"
+        ],
+        "severity": "breaking",
+        "templateHint": "codemod:service-key-colon",
+        "packages": [
+          "@deepseek-ai/cordis",
+          "@deepseek-ai/cordis-plugin-loader"
+        ],
+        "configKeys": [
+          "connection.authentication",
+          "ctx.connection.authentication",
+          "uiSession.sessionStatus",
+          "ctx.uiSession.sessionStatus",
+          "cordis.yml",
+          "Service.tracker.associate"
+        ]
+      }
+    },
+    {
+      "id": "cordis-event-options",
+      "scopeVersion": "v0.4.0-alpha.1",
+      "item": "Cordis listener options take an `EventOptions` object",
+      "summaryEn": "`ctx.on()` and `ctx.once()` no longer accept a boolean shorthand for listener `prepend`; pass `{ prepend: true }` instead.",
+      "summaryZh": "`ctx.on()` 与 `ctx.once()` 不再接受布尔值作为监听器 `prepend` 简写；请改为传入 `{ prepend: true }`。",
+      "links": {
+        "en": "v0.4.0-alpha.1/cordis-event-options/guide.md",
+        "zh": "v0.4.0-alpha.1/cordis-event-options/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 41
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"`ctx.on()` 与 `ctx.once()` 不再接受布尔值作为监听器 `prepend` 简写；请改为传入 `{ prepend: true }`。\"\n---\n\n# Cordis 监听器选项改为 `EventOptions` 对象\n\n[English](guide.md) | 中文\n\n## 变更\n\nvendored 的 `@deepseek-ai/cordis` 现已包含 [cordiverse/cordis#460](https://github.com/cordiverse/cordis/pull/460) 的改动：`ctx.on()` 与 `ctx.once()` 的第三个参数是 `EventOptions` 对象，布尔值不再作为 `prepend` 的简写。运行时不再把布尔值转换为 `{ prepend: options }`，因此这类监听器按普通顺序注册；参数类型改为 `EventOptions` 后，TypeScript 会直接拒绝布尔值。\n\n影响范围：在第三个参数传入 `true` 或 `false` 的下游插件、扩展、脚本与测试，以及依赖该写法前置监听器的代码。变更前 `false` 没有效果；`true` 表示请求 `prepend`，新运行时不再按该请求前置监听器。\n\n## 迁移\n\n1. 把布尔值第三个参数改为 `EventOptions` 对象，删除 `false`：\n   ```diff\n   - ctx.on('session/event', listener, true)\n   + ctx.on('session/event', listener, { prepend: true })\n   - ctx.on('session/event', listener, false)\n   + ctx.on('session/event', listener)\n   ```\n2. 在插件源码、脚本和测试中搜索带三个参数的 `ctx.on()` 与 `ctx.once()` 调用；第三个参数若为布尔值，改成 `{ prepend: true }`。\n3. 运行插件的类型检查与测试；TypeScript 会拒绝布尔值第三个参数，前置监听器仍排在普通监听器之前。\n",
+      "affects": {
+        "areas": [
+          "cordis"
+        ],
+        "severity": "breaking",
+        "templateHint": "codemod:event-options-object",
+        "packages": [
+          "@deepseek-ai/cordis"
+        ],
+        "configKeys": []
+      }
+    },
+    {
+      "id": "job-registry-detach",
+      "scopeVersion": "v0.4.0-alpha.1",
+      "item": "Implement `JobRegistry.detach()` and handle `'detached'` events",
+      "summaryEn": "External @deepseek-ai/dsh-jobs consumers must implement JobRegistry.detach() and handle the 'detached' JobEvent variant.",
+      "summaryZh": "外部 @deepseek-ai/dsh-jobs 使用方须实现 JobRegistry.detach() 并处理 JobEvent 的 'detached' 事件分支。",
+      "links": {
+        "en": "v0.4.0-alpha.1/job-registry-detach/guide.md",
+        "zh": "v0.4.0-alpha.1/job-registry-detach/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 42
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"外部 @deepseek-ai/dsh-jobs 使用方须实现 JobRegistry.detach() 并处理 JobEvent 的 'detached' 事件分支。\"\n---\n\n# 实现 `JobRegistry.detach()` 并处理 `'detached'` 事件\n\n[English](guide.md) | 中文\n\n## 变更\n\n`@deepseek-ai/dsh-jobs` 在 `JobRegistry` 中新增了抽象方法 `detach(id: JobId, caller?: SessionId): void`，并在 `JobEvent` 联合类型中新增了 `'detached'` 事件分支。前台 shell 调用现在以 `attached: true` 注册，在调用 `detach()` 转入可见后台名册之前不会出现在 `job.list` 和 `job_list` 中。继承 `JobRegistry` 或对 `JobEvent['type']` 进行穷尽 `switch` 检查的外部插件在更新前将无法通过 TypeScript 编译。\n\n## 迁移\n\n1. 在每个继承 `JobRegistry` 的自定义子类或测试桩中实现 `detach(id: JobId, caller?: SessionId): void`。沿用与 `get()` 相同的会话归属校验规则，在任务处于附着状态时幂等地清除 `attached`，并携带更新后的 `JobView` 发出 `{ type: 'detached', job }` 事件。\n2. 在每个对 `JobEvent` 的 `event.type` 执行穷尽 `switch` 的位置新增 `case 'detached':` 分支（通常按生命周期刷新处理；若仅消费输出或结算事件则可保持空操作）。\n3. 运行所在包的 TypeScript 类型检查，确认所有 `JobRegistry` 子类与 `JobEvent` 消费方均能正常编译。\n",
+      "affects": {
+        "areas": [
+          "cordis",
+          "plugin-config"
+        ],
+        "severity": "breaking",
+        "templateHint": "manual-review",
+        "packages": [
+          "@deepseek-ai/dsh-jobs"
+        ],
+        "configKeys": [
+          "job.list",
+          "event.type"
+        ]
+      }
+    },
+    {
+      "id": "new-file-preview-removal",
+      "scopeVersion": "v0.4.0-alpha.1",
+      "item": "`newFilePreview` no longer selects the code preview",
+      "summaryEn": "The `newFilePreview` field of `ui-sidebar-documentpreview` no longer has an effect: code previews always open in the read-only CodeMirror viewer, and its settings switch is removed.",
+      "summaryZh": "`ui-sidebar-documentpreview` 的 `newFilePreview` 字段不再生效：代码预览固定使用只读 CodeMirror 查看器，对应的设置开关已移除。",
+      "links": {
+        "en": "v0.4.0-alpha.1/new-file-preview-removal/guide.md",
+        "zh": "v0.4.0-alpha.1/new-file-preview-removal/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 43
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"`ui-sidebar-documentpreview` 的 `newFilePreview` 字段不再生效：代码预览固定使用只读 CodeMirror 查看器，对应的设置开关已移除。\"\n---\n\n# `newFilePreview` 不再选择代码预览\n\n[English](guide.md) | 中文\n\n## 变更\n\n在上一个版本中，`ui-sidebar-documentpreview` 条目的 `newFilePreview` 字段决定右侧边栏代码预览的正文：默认值 `false` 保留代码块视图，`true` 显示带“在文件中查找”的只读 CodeMirror 编辑器。“设置 → 通用设置 → 会话偏好”中的**启用新版文件预览**开关会写入这个字段。\n\n现在代码预览固定使用只读 CodeMirror 查看器，该开关已移除。条目仍接受 `newFilePreview` 的两种取值，因此包含该字段的 profile 仍能加载，但取值不再生效。设为 `false` 或未写该字段的 profile 现在同样显示 CodeMirror 查看器，带行号、“在文件中查找”，以及[代码查看器](../../../../packages/client/ui-code-viewer/README.zh.md#syntax-highlighting-diff-lines-search-and-copy)列出的按键。代码文件不再提供代码块视图。\n\n## 迁移\n\n1. 从 `ui-sidebar-documentpreview` 条目中删除该字段，检查它可能出现的所有位置：profile 的 `cordis.patch.yml`、开关写入的 `$DSH_HOME/cordis.patch.yml`，以及你维护的 overlay 或 `cordis.yml`。例如，从下面的条目中删除 `newFilePreview` 这一行：\n\n   ```yaml\n   - id: ui-sidebar-documentpreview\n     config:\n       newFilePreview: true\n   ```\n\n   `config` 中没有其他字段时删除 `config`；条目只剩 `id` 时删除整个条目。\n2. 如果你维护自定义客户端插件名册而未直接使用 `@deepseek-ai/dsh-bundle-web-app`，请同时安装并挂载 `@deepseek-ai/dsh-client-ui-code-viewer`；未挂载该插件时，右侧边栏代码预览会回退为不含查看器控件的纯文本视图。\n3. **在文件中查找**默认占用 `Mod+F`（macOS 为 `Command+F`，其他平台为 `Ctrl+F`），但如果活动命令已保存了与 `Mod+F` 重叠的自定义快捷键（包括按住相同修饰键且含 `F` 的双键组合），DSH 会保留并优先执行你原有的自定义绑定；如需改用 `Mod+F` 触发**在文件中查找**，可在**设置 → 快捷键**中重置或改绑原命令。\n4. 在上述配置文件中搜索 `newFilePreview`，确认已无匹配。重启 DSH，从右侧边栏打开一个源码文件，确认代码预览显示行号和**在文件中查找**按钮。\n",
+      "affects": {
+        "areas": [
+          "client-ui"
+        ],
+        "severity": "breaking",
+        "templateHint": "manual-review",
+        "packages": [
+          "@deepseek-ai/dsh-bundle-web-app",
+          "@deepseek-ai/dsh-client-ui-code-viewer"
+        ],
+        "configKeys": [
+          "cordis.patch.yml",
+          "cordis.yml"
+        ]
+      }
+    },
+    {
+      "id": "pi-ai-1-11-model-catalog",
+      "scopeVersion": "v0.4.0-alpha.1",
+      "item": "pi-ai 1.11.0 model catalog changes",
+      "summaryEn": "The pi-ai 1.11.0 catalog removes 57 chat model entries, lowers the capacities of 30 models and drops a reasoning level on each of two models.",
+      "summaryZh": "pi-ai 1.11.0 目录移除了 57 个聊天模型条目，降低了 30 个模型的容量，并为 2 个模型各取消了一个推理档位。",
+      "links": {
+        "en": "v0.4.0-alpha.1/pi-ai-1-11-model-catalog/guide.md",
+        "zh": "v0.4.0-alpha.1/pi-ai-1-11-model-catalog/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 44
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"pi-ai 1.11.0 目录移除了 57 个聊天模型条目，降低了 30 个模型的容量，并为 2 个模型各取消了一个推理档位。\"\n---\n\n# pi-ai 1.11.0 模型目录变更\n\n[English](guide.md) | 中文\n\n## 变更\n\npi-ai 从 1.10.0 升级到 1.11.0 后，内置聊天模型目录移除了下列条目。已保存的 `modelOverrides` 引用这些 ID 时，DSH 会报告目录条目缺失，并拒绝为这些 ID 新增覆盖配置。\n\n| 提供商 | 已移除的模型 ID |\n|---|---|\n| `azure`、`openai` | `gpt-5`、`gpt-5-mini`、`gpt-5-nano`、`gpt-5-pro`、`o3`、`o3-pro` |\n| `cloudflare-ai-gateway` | `claude-sonnet-4-5`、`gpt-4.1-nano`、`gpt-5`、`gpt-5-mini`、`gpt-5-nano`、`o3`、`o3-mini`、`o4-mini` |\n| `github-copilot` | `mai-code-1.1-flash` |\n| `huggingface` | `inclusionAI/Ling-3.0-flash`、`inclusionAI/Ling-3.0-flash-VL`、`Qwen/Qwen3.8-Flash-Next` |\n| `meta` | `muse-spark-1.2-contributor`、`muse-spark-1.3-contributor` |\n| `nvidia` | `mistralai/mistral-large-4-1t-a52b` |\n| `opencode` | `seaglass-alpha-free`、`tidepool-alpha-free` |\n| `opencode-go` | `muse-ember-1.1-free`、`muse-spark-1.2-contributor`、`muse-spark-1.3-contributor` |\n| `openrouter` | `~google/gemini-hydrogen-latest`、`inclusionai/ling-3.0-flash-vl`、`meta/muse-ember-1.1:free`、`meta/muse-spark-1.2-contributor`、`meta/muse-spark-1.3-contributor`、`z-ai/glm-4.5`、`z-ai/glm-4.5v`、`z-ai/glm-5-turbo` |\n| `together` | `Qwen/Qwen3.6-Plus`、`Qwen/Qwen3.7-Max`、`Qwen/Qwen3.7-Plus`、`Qwen/Qwen3.8-Flash`、`Qwen/Qwen4-Max` |\n| `vercel-ai-gateway` | `meta/muse-spark-1.2-contributor`、`meta/muse-spark-1.3-contributor`、`minimax/minimax-m2.7`、`moonshotai/kimi-k2`、`openai/o1`、`openai/o4-mini`、`thinkingmachines/inkling` |\n| `zai` | `glm-4.7`、`glm-5-turbo`、`glm-5.2`、`glm-5.2-highspeed`、`glm-5.3-highspeed` |\n\n如果显式配置的 `models` 条目只填写了已移除的 ID，该条目会失去目录默认值。没有路由级 `api` 时，DSH 在 `azure`、`cloudflare-ai-gateway`、`github-copilot`、`opencode`、`opencode-go` 和 `openrouter` 上无法推断协议。在其他提供商上，条目仍可解析，但会采用路由默认值，且不再声明推理能力。仅凭目录移除无法判断端点是否仍提供该模型。\n\n26 个模型的 `maxTokens` 和 8 个模型的 `contextWindow` 降低，主要集中在 `openrouter` 和 `baseten`。例如，`openrouter/~google/gemini-flash-latest` 的输出上限从 943,718 降至 65,536 个 token，`openrouter/qwen/qwen4-35b-a3b` 的上下文窗口从 1,048,576 降至 500,000 个 token。\n\n`google/gemini-flash-latest` 取消了 `minimal` 档位，`radius/mistral-large-4` 取消了 `off` 档位。指定了不支持的档位时，请求会在发送前失败。\n\n在 `google` 上，`gemini-pro-latest` 和 `gemini-robotics-er-2-preview` 改为接收思考等级而非 token 预算，因此 `thinkingBudgets` 对它们不再生效。后一个模型在 `google-vertex` 上有相同变化。\n\n## 迁移\n\n1. 在设置 → 模型中检查受影响的提供商。替换默认模型、预设和受影响 Session 中已移除的 ID。DSH 不会自动替换模型。\n2. 在 `cordis.patch.yml` 和其他 profile 补丁中删除失效的 `providers.<provider>.modelOverrides.<id>` 条目，并更新 `providers.<provider>.models`。若要保留端点仍提供的模型，请确认其协议和能力，必要时[配置自定义路由](../../../../packages/llm/llm-pi-ai/README.zh.md)。\n3. Session 或 profile 使用了已取消的推理档位时，改选其他档位。对照所选模型检查显式配置的 `maxTokens` 和 `contextWindow`。\n4. 重新启动 profile，检查有无模型配置诊断，并通过每条受影响的路由发送一条简短提示词。\n",
+      "affects": {
+        "areas": [
+          "llm"
+        ],
+        "severity": "breaking",
+        "templateHint": "manual-review",
+        "packages": [],
+        "configKeys": [
+          "cordis.patch.yml"
+        ]
+      }
+    },
+    {
+      "id": "subagent-parent-options",
+      "scopeVersion": "v0.4.0-alpha.1",
+      "item": "Replace `parentAgentOptionsForDelegation`",
+      "summaryEn": "The subagent package no longer exports parentAgentOptionsForDelegation.",
+      "summaryZh": "subagent 包不再导出 parentAgentOptionsForDelegation。",
+      "links": {
+        "en": "v0.4.0-alpha.1/subagent-parent-options/guide.md",
+        "zh": "v0.4.0-alpha.1/subagent-parent-options/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 45
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"subagent 包不再导出 parentAgentOptionsForDelegation。\"\n---\n\n# 替换 `parentAgentOptionsForDelegation`\n\n[English](guide.md) | 中文\n\n## 变更\n\n`@deepseek-ai/dsh-subagent` 不再导出 `parentAgentOptionsForDelegation`。需要读取父 Agent 模型或准备本地子 Agent 配置的插件可以使用现有的 Agent 和 subagent API。\n\n## 迁移\n\n1. 移除 `parentAgentOptionsForDelegation` 的导入。通过 `parent.model.current()` 获取当前提供方、模型和可选的推理强度。父 Agent 没有完整的模型选择时，该方法返回 `undefined`。通过 `parent.options.maxTokens` 读取输出上限。\n2. 准备本地子 Agent 配置时，使用同一包的 `resolveChildAgentOptions(parent, requested, childDepth)`。将 `resolveChildDepth(parent, maxDepth)` 的返回值作为委派深度传入。\n3. 对插件运行类型检查。在父 Agent 发出下一次请求前切换模型，验证未指定覆盖值的新子 Agent 会继承该模型和父 Agent 的输出上限。\n",
+      "affects": {
+        "areas": [
+          "agent",
+          "ptc"
+        ],
+        "severity": "breaking",
+        "templateHint": "manual-review",
+        "packages": [
+          "@deepseek-ai/dsh-subagent"
+        ],
+        "configKeys": [
+          "parent.options.maxTokens"
+        ]
+      }
+    },
+    {
+      "id": "workspace-client-environments",
+      "scopeVersion": "v0.4.0-alpha.1",
+      "item": "The Workspace follow stream and UI faces carry environments",
+      "summaryEn": "`workspace/follow`, `IWorkspaces`, and the Workspace UI's injected faces carry each Workspace's environment: stream consumers handle new baseline and increment parts, directory-picker providers fill a fourth hole, and the rename dialog members give way to the Edit workspace dialog.",
+      "summaryZh": "`workspace/follow`、`IWorkspaces` 和 Workspace UI 的注入接口开始携带每个 Workspace 的环境：流的消费方要处理 baseline 和增量中新增的部分，目录选择器的提供方要填充第四个 slot，重命名对话框的成员被编辑工作区对话框取代。",
+      "links": {
+        "en": "v0.4.0-alpha.1/workspace-client-environments/guide.md",
+        "zh": "v0.4.0-alpha.1/workspace-client-environments/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 46
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"`workspace/follow`、`IWorkspaces` 和 Workspace UI 的注入接口开始携带每个 Workspace 的环境：流的消费方要处理 baseline 和增量中新增的部分，目录选择器的提供方要填充第四个 slot，重命名对话框的成员被编辑工作区对话框取代。\"\n---\n\n# Workspace follow 流和界面接口携带环境\n\n[English](guide.md) | 中文\n\n## 变更\n\n`workspace/follow` 现在下发每个 Workspace 的环境。`WorkspaceView` 新增必填的 `defaultEnvironmentId`，`WorkspaceBaseline` 新增必填的 `environments` 数组，其中为 `items` 里的每个 Workspace 带一个 `EnvironmentView`（`environmentId`、`resources`、`createdAt`、`updatedAt`）。流多发两种增量：`environment` 和 `environmentRemoved`。新增的 Remote 方法 `workspace/updateEnvironment` 替换某个环境的资源；一项资源是 `{ kind: 'dir', path }`。新增的 Remote 方法 `workspace/checkResources` 报告一份列表里哪些资源在 Host 上不可用。`@deepseek-ai/dsh-api-workspace-controller/client` 中的 `IWorkspaces` 新增 `environments`、`updateEnvironment`、`unavailableDirectories` 和 `checkResources`，`WorkspaceFollowSink` 新增 `upsertEnvironment` 和 `removeEnvironment`。\n\n`@deepseek-ai/dsh-client-ui-workspace` 用编辑工作区对话框取代了重命名对话框，前者可以修改工作区的名称和文件夹：\n\n- 该对话框声明了第四个目录流 slot `workspace.dialogs.directoryFlow`，由它的**添加文件夹**打开。\n- `WorkspaceBrowserInjected.renameWorkspace` 被移除，`UiWorkspace` 新增 `editProject(workspaceId)`。\n- `workspace` 右键菜单的注册 `workspace.rename` 现在是 `workspace.edit`，它的菜单项 id 是 `edit`。`contextMenu.icon` 的 key `workspace.rename` 名字不变。\n\n`@deepseek-ai/dsh-client-ui-session-panel` 向 `conversation.session.panel.environment.row` 注册了 id 为 `environment` 的行；这一行显示工作区的名称，并打开编辑工作区对话框。\n\n只使用 Web 应用的人不需要做任何事。提供目录选择器、消费 `workspace/follow`、实现 `IWorkspaces` 或 `UiWorkspace`、自己注册 Workspace 浏览器条目，或者用这个 id 注册了行的插件作者会受影响。\n\n## 迁移\n\n1. 目录选择器提供方：用填充另外三个 slot 的同一种调用 `ctx.slots.inject(hole, () => ctx.slots.register({ name: hole }, Occupant))`，把占用组件注册到 `workspace.dialogs.directoryFlow`。这个 slot 为空时，编辑工作区对话框不显示**添加文件夹**。\n2. `workspace/follow` 消费方：从每个 baseline 和每个 `replace` 值中读取 `environments`，并在每个针对 `WorkspaceFollowIncrement` 的 `switch` 中加入 `environment` 和 `environmentRemoved` 两个分支。通过 Workspace 的 `defaultEnvironmentId` 找到它的环境。调用方只收到下发给它的那些 Workspace 的环境。\n3. `IWorkspaces` 的实现（包括测试替身）：补上 `environments`、`unavailableDirectories`、`updateEnvironment(environmentId, resources)` 和 `checkResources(resources)`；`environments` 和 `unavailableDirectories` 是带 `getSnapshot()` 和 `subscribe()` 的可观察源，不属于 `WorkspaceSnapshot`。构造 `WorkspaceView` 或 `WorkspaceBaseline` 的测试夹具要补上 `defaultEnvironmentId` 和 `environments`。\n4. 把对 `renameWorkspace` 的调用改为 `ctx.workspaces.rename(workspaceId, title)`。要从其他插件打开该对话框，调用 `ctx.uiWorkspace.editProject(workspaceId)`。\n5. 代码中覆盖注册、移除或断言的每个 action id `workspace.rename`，都改为 `workspace.edit`。原来以 `environment` 这个 id 注册到 `conversation.session.panel.environment.row` 的行，换一个 id。\n6. 用 `pnpm run typecheck` 确认。然后启动 Web 应用，在侧边栏某个工作区的菜单中选择**编辑工作区…**，检查**添加文件夹**是否打开你的选择器。\n",
+      "affects": {
+        "areas": [
+          "workspace",
+          "client-ui"
+        ],
+        "severity": "behavior",
+        "templateHint": "manual-review",
+        "packages": [
+          "@deepseek-ai/dsh-api-workspace-controller",
+          "@deepseek-ai/dsh-client-ui-workspace",
+          "@deepseek-ai/dsh-client-ui-session-panel"
+        ],
+        "configKeys": [
+          "workspace.dialogs.directoryFlow",
+          "WorkspaceBrowserInjected.renameWorkspace",
+          "workspace.rename",
+          "workspace.edit",
+          "contextMenu.icon",
+          "conversation.session.panel.environment.row"
+        ]
+      }
+    },
+    {
+      "id": "workspace-environment",
+      "scopeVersion": "v0.4.0-alpha.1",
+      "item": "A workspace owns an environment instead of a directory",
+      "summaryEn": "The `workspace` storage domain moves to version 3: a workspace owns an environment that lists its directories instead of naming one directory, so `Workspace.path` and `Workspace.status()` are gone, membership no longer depends on a Session's directory, and an earlier release refuses the rewritten file.",
+      "summaryZh": "`workspace` 存储域升到版本 3：工作区不再记一个目录，改为拥有一个列出其目录的环境，因此 `Workspace.path` 和 `Workspace.status()` 被移除，成员归属不再取决于会话的目录，更早的版本会拒绝改写后的文件。",
+      "links": {
+        "en": "v0.4.0-alpha.1/workspace-environment/guide.md",
+        "zh": "v0.4.0-alpha.1/workspace-environment/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 47
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"`workspace` 存储域升到版本 3：工作区不再记一个目录，改为拥有一个列出其目录的环境，因此 `Workspace.path` 和 `Workspace.status()` 被移除，成员归属不再取决于会话的目录，更早的版本会拒绝改写后的文件。\"\n---\n\n# 工作区拥有一个环境，不再记目录\n\n[English](guide.md) | 中文\n\n## 变更\n\n`workspace` 存储域（默认 JSON 后端下是 `<DSH_HOME>/storages/workspace.json`）现在是版本 3。工作区记录包含 `title`、`defaultEnvironmentId` 和 `sessionIds`；原来的 `path` 移进新增的 `environments` 表，`defaultEnvironmentId` 指向的那条记录就是该工作区的环境：一组有序的 `{ kind: 'dir', path }` 资源，每个资源是本机上的一个目录，第一个是主目录。注册表第一次启动时，为每条版本 2 记录生成一个只含一个资源的新环境，工作区的 id、标题、会话和顺序都不变，并把文件标记为版本 3。更早的版本读到这个文件会以 `version-mismatch` 拒绝，其 Web 应用因此无法启动工作区注册表。它也会拒绝含有新事件 `environment/change` 的会话日志，属于某个工作区的会话在第一轮开始时写入这个事件（[类型确认记录](../../../persistence-changes/2026-12-10-environment-change-event.zh.md)）。\n\n在 `@deepseek-ai/dsh-workspace` 中，`Workspace.path` 和 `Workspace.status()` 不再存在。`Workspace.defaultEnvironmentId` 指向工作区拥有的环境，它的新会话从这里起始。在 `ctx.workspaceRegistry.environments` 上，`mainDirectory(id)` 读取它的主目录，`setResources(id, resources)` 替换它的资源。`registry.create(path)` 和 `registry.resolveByPath(path)` 返回注册表顺序中第一个「默认环境的主目录是该目录」的工作区；多个工作区的主目录可以相同。`attachSession` 不再把会话头的 `cwd` 与目录比对：任何已存在的会话都可以加入，已被另一个工作区记账的会话会以 `WorkspaceSessionOwnedError` 被拒绝。\n\n线上值 `WorkspaceView.path` 和 `list_workspace` 工具的 `path` 名字不变，现在表示工作区默认环境的主目录。只使用 Web 应用的人不需要做任何操作。读取 `Workspace` 的插件和脚本，以及需要退回更早版本的人会受影响。\n\n## 迁移\n\n1. 如果之后可能退回更早的版本，在第一次启动新版本之前复制 `<DSH_HOME>/storages/workspace.json` 和 `schedule.json`（见[按 id 标识工作区的指南](../workspace-identity-by-id/guide.zh.md)）；部署把存储域路由到 SQLite 时复制存储数据库。退回时先停止应用，再恢复这两份副本。之后新建的工作区会丢失；属于工作区的会话只要在新版本里跑过一轮，更早的版本就打不开它。\n2. 把每一处读取 `workspace.path` 的地方改为读取它的默认环境的主目录：\n\n   ```ts\n   import type { Context } from '@deepseek-ai/cordis'\n   import type { Workspace } from '@deepseek-ai/dsh-workspace'\n\n   declare const ctx: Context\n   declare const workspace: Workspace\n\n   const directory = ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)\n   ```\n\n3. 把 `workspace.status()` 改为用插件已有的文件系统服务检查这个目录。\n4. 原来靠加入会话来判断「会话是否属于某个目录」的代码，改为自己比较目录；原来依赖「一个目录只有一个工作区」的代码，改读 `registry.resolveByPath(path)`。\n5. 用 `pnpm run typecheck` 确认，然后启动一次应用：侧边栏列出的工作区和会话与之前相同，`workspace.json` 里是 `\"version\": 3`，并且每个工作区的 `defaultEnvironmentId` 指向一条 `environments` 记录。\n",
+      "affects": {
+        "areas": [
+          "session",
+          "workspace",
+          "storage"
+        ],
+        "severity": "breaking",
+        "templateHint": "manual-review",
+        "packages": [
+          "@deepseek-ai/dsh-workspace",
+          "@deepseek-ai/cordis"
+        ],
+        "configKeys": [
+          "Workspace.path",
+          "Workspace.defaultEnvironmentId",
+          "ctx.workspaceRegistry.environments",
+          "WorkspaceView.path",
+          "schedule.json",
+          "workspace.path",
+          "workspace.json"
+        ]
+      }
+    },
+    {
+      "id": "workspace-identity-by-id",
+      "scopeVersion": "v0.4.0-alpha.1",
+      "item": "Schedules and webhook rules name a workspace by id",
+      "summaryEn": "A scheduled task and a webhook Session request name their workspace by `workspaceId`: the `schedule` storage domain moves to version 3, a directory no longer places a created Session in a workspace, and `workspace.rename` accepts a title that another workspace holds.",
+      "summaryZh": "定时任务和 webhook 的会话请求改用 `workspaceId` 指定工作区：`schedule` 存储域升到版本 3，目录不再把新建的会话放进某个工作区，`workspace.rename` 接受与其他工作区相同的标题。",
+      "links": {
+        "en": "v0.4.0-alpha.1/workspace-identity-by-id/guide.md",
+        "zh": "v0.4.0-alpha.1/workspace-identity-by-id/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 48
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"定时任务和 webhook 的会话请求改用 `workspaceId` 指定工作区：`schedule` 存储域升到版本 3，目录不再把新建的会话放进某个工作区，`workspace.rename` 接受与其他工作区相同的标题。\"\n---\n\n# 定时任务和 webhook 规则用 id 指定工作区\n\n[English](guide.md) | 中文\n\n## 变更\n\n多个工作区可以从同一个目录开始，也可以同名，所以只有 `workspaceId` 能确定一个工作区。\n\n**定时任务。** `schedule` 存储域（默认 JSON 后端下是 `<DSH_HOME>/storages/schedule.json`）现在是版本 3。`new_once` 和 `new` 目标的 `create` 值接受 `workspaceId`：创建的会话从该工作区环境的主目录开始，并属于该工作区。`create.cwd` 不再把会话放进在该目录注册的工作区；它表示一个不属于任何工作区的会话的目录，一个目标至多有两者之一。Host 每次启动时，对更早版本存下的每个目标，在恰好有一个工作区从它的目录开始时换成该工作区的 id，除此之外不写入。新版本存入的目录不会被拿去查找。更早的版本会以 `version-mismatch` 拒绝改写后的存储。\n\n用一个没有工作区使用的 `workspaceId` 创建或编辑任务，会以 `invalid_rule` 失败。工作区被删除之后，指向它的任务每次投递都以 `workspace/not-found` 失败，不创建会话，任务保持启用和到期。调用方属于某个工作区时，`schedule_create` 和 `schedule_edit` 工具的结果里是 `target.create.workspaceId`。\n\n**Webhook 规则。** `WebhookSessionRequest.workspacePath` 变为可选，一个请求里 `workspaceId` 和 `workspacePath` 恰好有一个。路径对应的目录有多个工作区从它开始时，请求失败，不再取第一个。\n\n**工作区标题。** `workspace.rename` 接受与其他工作区相同的标题，Remote 错误 `workspace/name-conflict` 不再存在。\n\n在 Web 应用里，每个任务显示它的工作区名称，或者“工作区已删除”。创建定时任务、返回 webhook 会话请求或处理重命名错误的插件和脚本会受影响。\n\n## 迁移\n\n1. 如果之后可能回到更早的版本，在第一次启动新版本之前，复制 `<DSH_HOME>/storages/schedule.json` 和 `workspace.json`（见[工作区环境的指南](../workspace-environment/guide.zh.md)）；部署把存储域路由到 SQLite 时，复制存储数据库。要回退时，停止应用并还原这两份副本。\n2. 代码里为了让创建的会话出现在某个工作区而传 `create.cwd` 的地方，改传工作区的 id：\n\n   ```ts\n   import type { ScheduleTargetRequest } from '@deepseek-ai/dsh-schedule'\n   import type { Workspace } from '@deepseek-ai/dsh-workspace'\n\n   declare const workspace: Workspace\n\n   const target: ScheduleTargetRequest = { kind: 'new', create: { workspaceId: workspace.id } }\n   ```\n\n3. Webhook 规则使用的目录如果有多个工作区从它开始，返回 `workspaceId`，不要返回 `workspacePath`。\n4. 删除对 `workspace/name-conflict` 的处理，不要再按标题查找工作区。\n5. 启动应用并打开定时任务：每个任务都显示它的工作区名称。任务显示“工作区已删除”，或者本应有工作区却显示“未分组”时，选择一个工作区并保存。\n",
+      "affects": {
+        "areas": [
+          "session",
+          "workspace",
+          "storage"
+        ],
+        "severity": "breaking",
+        "templateHint": "manual-review",
+        "packages": [
+          "@deepseek-ai/dsh-schedule",
+          "@deepseek-ai/dsh-workspace"
+        ],
+        "configKeys": [
+          "workspace.rename",
+          "create.cwd",
+          "target.create.workspaceId",
+          "WebhookSessionRequest.workspacePath",
+          "workspace.json"
+        ]
+      }
+    }
+  ],
+  "outgoingGuideEntries": [],
+  "packageDocs": [
+    {
+      "package": "@deepseek-ai/dsh-agent-team",
+      "version": "0.4.0-rc.1",
+      "dir": "pkgs/dsh-agent-team/package",
+      "title": "smallest Team addition over a composition with continuable subagents",
+      "summary": "---",
+      "headings": [
+        "概述",
+        "目录",
+        "使用本包",
+        "何时选择",
+        "最小工作配置",
+        "Teammate",
+        "teammate 之间的消息",
+        "共享任务板",
+        "等待与中断",
+        "成功与失败的表现",
+        "理解实现",
+        "设计理念",
+        "源码地图",
+        "Team 身份与成员关系"
+      ],
+      "readme": "pkgs/dsh-agent-team/package/README.zh.md",
+      "readmeBytes": 14189
+    },
+    {
+      "package": "@deepseek-ai/dsh-api-workspace-controller",
+      "version": "0.4.0-rc.1",
+      "dir": "pkgs/dsh-api-workspace-controller/package",
+      "title": "Workspace Controller",
+      "summary": "---",
+      "headings": [
+        "概述",
+        "目录",
+        "使用本包",
+        "环境",
+        "首次使用工作区",
+        "模型体验",
+        "已知限制与延期工作",
+        "开发备注"
+      ],
+      "readme": "pkgs/dsh-api-workspace-controller/package/README.zh.md",
+      "readmeBytes": 12950
+    },
+    {
+      "package": "@deepseek-ai/dsh-goal",
+      "version": "0.4.0-rc.1",
+      "dir": "pkgs/dsh-goal/package",
+      "title": "@deepseek-ai/dsh-goal",
+      "summary": "---",
+      "headings": [
+        "概述",
+        "目录",
+        "使用本包",
+        "何时使用",
+        "配置服务",
+        "会话投影",
+        "驱动生命周期",
+        "什么会保留，什么不会",
+        "观察 goal",
+        "理解实现",
+        "设计",
+        "源码地图",
+        "事件与归属",
+        "进一步探索"
+      ],
+      "readme": "pkgs/dsh-goal/package/README.zh.md",
+      "readmeBytes": 10928
+    },
+    {
+      "package": "@deepseek-ai/dsh-plugin-manager",
+      "version": "0.4.0-rc.1",
+      "dir": "pkgs/dsh-plugin-manager/package",
+      "title": "@deepseek-ai/dsh-plugin-manager",
+      "summary": "---",
+      "headings": [
+        "概述",
+        "目录",
+        "使用本包",
+        "版本兼容性与豁免",
+        "配置",
+        "组合包详细介绍文档",
+        "理解实现",
+        "进一步探索",
+        "模型体验",
+        "管理工具",
+        "插件引用",
+        "已知限制与延期工作",
+        "失败行为",
+        "开发备注"
+      ],
+      "readme": "pkgs/dsh-plugin-manager/package/README.zh.md",
+      "readmeBytes": 43759
+    },
+    {
+      "package": "@deepseek-ai/dsh-plugin-market",
+      "version": "0.4.0-rc.1",
+      "dir": "pkgs/dsh-plugin-market/package",
+      "title": "@deepseek-ai/dsh-plugin-market",
+      "summary": "---",
+      "headings": [
+        "概述",
+        "目录",
+        "使用本包",
+        "插件详细介绍文档",
+        "理解实现",
+        "模型体验",
+        "市场列表工具",
+        "已知限制与延期工作",
+        "开发备注"
+      ],
+      "readme": "pkgs/dsh-plugin-market/package/README.zh.md",
+      "readmeBytes": 21387
+    },
+    {
+      "package": "@deepseek-ai/dsh-schedule",
+      "version": "0.4.0-rc.1",
+      "dir": "pkgs/dsh-schedule/package",
+      "title": "@deepseek-ai/dsh-schedule",
+      "summary": "---",
+      "headings": [
+        "概述",
+        "目录",
+        "使用本包",
+        "理解实现",
+        "配置与管理 API",
+        "存储格式与升级",
+        "调度与生命周期",
+        "Source 投递",
+        "进一步探索",
+        "模型体验",
+        "挂载 preset 中的工具 schema",
+        "管理调用后的工具结果",
+        "目标 Session 中的到期提醒",
+        "目标 Session 中的 source 观测"
+      ],
+      "readme": "pkgs/dsh-schedule/package/README.zh.md",
+      "readmeBytes": 29695
+    },
+    {
+      "package": "@deepseek-ai/dsh-session-auto-resume",
+      "version": "0.4.0-rc.1",
+      "dir": "pkgs/dsh-session-auto-resume/package",
+      "title": "@deepseek-ai/dsh-session-auto-resume",
+      "summary": "---",
+      "headings": [
+        "概述",
+        "目录",
+        "使用本包",
+        "配置",
+        "哪些会话会被继续",
+        "恢复卡片",
+        "了解实现",
+        "模块",
+        "标记与稳定标志",
+        "恢复",
+        "Remote 命名空间",
+        "模型体验",
+        "继续请求",
+        "已知限制与待办工作"
+      ],
+      "readme": "pkgs/dsh-session-auto-resume/package/README.zh.md",
+      "readmeBytes": 12724
+    },
+    {
+      "package": "@deepseek-ai/dsh-session-reference",
+      "version": "0.4.0-rc.1",
+      "dir": "pkgs/dsh-session-reference/package",
+      "title": "@deepseek-ai/dsh-session-reference",
+      "summary": "---",
+      "headings": [
+        "概述",
+        "目录",
+        "使用本包",
+        "mention 语法",
+        "agent（智能体）能得到什么",
+        "查找可引用的会话",
+        "配置",
+        "理解实现",
+        "设计理念",
+        "源码地图",
+        "主要流程",
+        "进一步探索",
+        "模型体验",
+        "引用会话背景"
+      ],
+      "readme": "pkgs/dsh-session-reference/package/README.zh.md",
+      "readmeBytes": 11477
+    },
+    {
+      "package": "@deepseek-ai/dsh-session-search",
+      "version": "0.4.0-rc.1",
+      "dir": "pkgs/dsh-session-search/package",
+      "title": "@deepseek-ai/dsh-session-search",
+      "summary": "---",
+      "headings": [
+        "概述",
+        "目录",
+        "使用本包",
+        "何时选择本包",
+        "最小配置",
+        "理解实现",
+        "延伸阅读",
+        "模型体验",
+        "已知限制与待办",
+        "开发备注"
+      ],
+      "readme": "pkgs/dsh-session-search/package/README.zh.md",
+      "readmeBytes": 4573
+    },
+    {
+      "package": "@deepseek-ai/dsh-timeline",
+      "version": "0.4.0-rc.1",
+      "dir": "pkgs/dsh-timeline/package",
+      "title": "时间线",
+      "summary": "---",
+      "headings": [
+        "概述",
+        "目录",
+        "使用此包",
+        "替代 Todo 并跟踪进度",
+        "查看分层报告",
+        "讨论并调整工作",
+        "迁移任务树",
+        "设置语言和写作指引",
+        "了解实现",
+        "进一步了解",
+        "模型体验",
+        "任务跟踪与报告",
+        "已知限制与待办工作",
+        "开发备注"
+      ],
+      "readme": "pkgs/dsh-timeline/package/README.zh.md",
+      "readmeBytes": 9671
+    },
+    {
+      "package": "@deepseek-ai/dsh-workspace",
+      "version": "0.4.0-rc.1",
+      "dir": "pkgs/dsh-workspace/package",
+      "title": "@deepseek-ai/dsh-workspace",
+      "summary": "---",
+      "headings": [
+        "概述",
+        "目录",
+        "使用本包",
+        "何时使用",
+        "设置",
+        "创建与排序项目",
+        "已保存环境",
+        "首次使用工作区",
+        "将会话归入项目",
+        "隐藏、恢复会话与移除项目",
+        "删除会话",
+        "理解实现",
+        "设计理念",
+        "API 行为"
+      ],
+      "readme": "pkgs/dsh-workspace/package/README.zh.md",
+      "readmeBytes": 28532
+    }
+  ],
+  "sources": [
+    {
+      "file": "release-dsh-v0.4.0-rc.1.md",
+      "kind": "release-notes"
+    },
+    {
+      "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+      "kind": "upgrade-guide",
+      "count": 28,
+      "scopes": [
+        "v0.4.0-alpha.1",
+        "v0.4.0-alpha.2",
+        "v0.4.0-alpha.3"
+      ]
+    }
+  ],
+  "notes": [
+    "rc.1 发行说明汇总了自 v0.3.0-rc.5 以来的变更；升级指南 28 条按「离开版本」归档（scopeVersion=v0.4.0-alpha.1/.2/.3），全部挂在这里作为累积影响面。"
+  ]
+}

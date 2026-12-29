@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "version": "0.3.0-rc.5",
+  "channel": "rc",
+  "publishedAt": null,
+  "baseline": true,
+  "summary": "当前运行并已验证的基线版本（lastAdapted 初值 0.3.0-rc.5）。本版本不需要适配；后续候选只考虑 semver 高于它的版本。",
+  "sections": [],
+  "counts": {},
+  "importantChanges": [],
+  "guideEntries": [],
+  "packageDocs": [],
+  "sources": []
+}

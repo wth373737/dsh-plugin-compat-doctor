@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "version": "0.4.0-alpha.3",
+  "channel": "alpha",
+  "publishedAt": null,
+  "baseline": false,
+  "summary": "",
+  "counts": {
+    "improvements": 1,
+    "fixes": 1,
+    "changes": 1
+  },
+  "sections": [
+    {
+      "key": "improvements",
+      "titleZh": "体验优化",
+      "items": [
+        {
+          "text": "改善长会话界面在输入、加载、切换侧栏时的流畅度。",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "key": "fixes",
+      "titleZh": "问题修复",
+      "items": [
+        {
+          "text": "修复上下文压缩摘要请求未沿用当前会话推理档位导致提示缓存失效的问题。",
+          "line": 9
+        }
+      ]
+    },
+    {
+      "key": "changes",
+      "titleZh": "其他变更",
+      "items": [
+        {
+          "text": "调整自定义消息来源 MessageSourceMap 合并声明来源为 `@deepseek-ai/dsh-llm/types`，请按升级指南迁移。",
+          "line": 13
+        }
+      ]
+    }
+  ],
+  "importantChanges": [
+    {
+      "text": "调整自定义消息来源 MessageSourceMap 合并声明来源为 `@deepseek-ai/dsh-llm/types`，请按升级指南迁移。",
+      "section": "changes",
+      "sourceLine": 13
+    }
+  ],
+  "guideEntries": [],
+  "outgoingGuideEntries": [
+    {
+      "id": "llm-type-map-declarations",
+      "scopeVersion": "v0.4.0-alpha.3",
+      "item": "Declare LLM map entries on `@deepseek-ai/dsh-llm/types`",
+      "summaryEn": "Plugins declare message source kinds and other LLM map entries on @deepseek-ai/dsh-llm/types instead of the package root.",
+      "summaryZh": "插件改为在 @deepseek-ai/dsh-llm/types 上声明消息来源和其他 LLM 映射表条目，不再使用包的根入口。",
+      "links": {
+        "en": "v0.4.0-alpha.3/llm-type-map-declarations/guide.md",
+        "zh": "v0.4.0-alpha.3/llm-type-map-declarations/guide.zh.md"
+      },
+      "source": {
+        "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+        "line": 11
+      },
+      "guideZh": "---\nkind: upgrade-guide\ndescription: \"插件改为在 @deepseek-ai/dsh-llm/types 上声明消息来源和其他 LLM 映射表条目，不再使用包的根入口。\"\n---\n\n# 在 `@deepseek-ai/dsh-llm/types` 上声明 LLM 映射表条目\n\n[English](guide.md) | 中文\n\n## 变更\n\nDSH 各包现在把 `MessageSourceMap` 条目合并到 `@deepseek-ai/dsh-llm/types`。此前使用的 `declare module '@deepseek-ai/dsh-llm'` 还会把仅属于 Host 的 `ctx.llm` 和 `ctx.attachments` 声明带入浏览器代码。\n\n仍向包根入口合并声明的 TypeScript 插件会受影响。同一次编译中同时存在针对两个模块名的声明时，TypeScript 可能丢弃其中一组，且不报告合并失败。被丢弃的来源随后会报出 `Type '\"my-plugin\"' is not assignable to type 'MessageSource'` 之类的错误；是否出现取决于文件加载顺序。\n\n此变更只影响类型检查。消息内容、会话日志和该包的运行时导出均不变，因此已编译的插件无需重新构建即可继续运行。\n\n## 迁移\n\n1. 在插件的所有 `.ts` 和 `.tsx` 文件（包括测试）中查找 `declare module '@deepseek-ai/dsh-llm'`。其中可能出现的接口有 `MessageSourceMap`、`ContentBlockMap`、`FinishReasonMap` 和 `ModelModalityMap`。\n2. 在模块名后追加 `/types`，接口内容保持不变：\n\n   ```ts\n   import type {} from '@deepseek-ai/dsh-llm/types'\n\n   declare module '@deepseek-ai/dsh-llm/types' {\n     interface MessageSourceMap {\n       'my-plugin': { kind: 'my-plugin' }\n     }\n   }\n   ```\n\n3. 在同一次修改中更新所有声明，不要同时保留两个模块名。Host 代码从 `@deepseek-ai/dsh-llm` 导入 `createUserMessage` 等函数的写法无需修改。\n4. 使用新的 DSH 包对插件执行类型检查。确认 `createUserMessage` 接受 `source: { kind: 'my-plugin' }`，并拒绝未声明的来源。\n",
+      "affects": {
+        "areas": [
+          "llm",
+          "plugin-config"
+        ],
+        "severity": "breaking",
+        "templateHint": "codemod:message-source-map-types",
+        "packages": [
+          "@deepseek-ai/dsh-llm"
+        ],
+        "configKeys": [
+          "ctx.llm",
+          "ctx.attachments"
+        ]
+      }
+    }
+  ],
+  "packageDocs": [],
+  "sources": [
+    {
+      "file": "release-dsh-v0.4.0-alpha.3.md",
+      "kind": "release-notes"
+    },
+    {
+      "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+      "kind": "outgoing-upgrade-guide",
+      "count": 1,
+      "scopes": [
+        "v0.4.0-alpha.3"
+      ]
+    }
+  ],
+  "notes": [
+    "本版本 release notes 对应 alpha 变更；升级指南条目按 scopeVersion 归档，outgoingGuideEntries 是离开本版本时需要看的条目。"
+  ]
+}

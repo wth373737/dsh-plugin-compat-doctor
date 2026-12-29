@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-29T06:51:19.278Z",
+  "baseline": "0.3.0-rc.5",
+  "sourceResearch": "I:/agent统筹规划/020/_research",
+  "versions": [
+    {
+      "version": "0.3.0-rc.5",
+      "channel": "rc",
+      "file": "0.3.0-rc.5.json",
+      "baseline": true,
+      "counts": {},
+      "guideEntries": 0,
+      "packageDocs": 0
+    },
+    {
+      "version": "0.4.0-alpha.1",
+      "channel": "alpha",
+      "file": "0.4.0-alpha.1.json",
+      "baseline": false,
+      "counts": {
+        "features": 2,
+        "improvements": 9,
+        "fixes": 16,
+        "changes": 25
+      },
+      "guideEntries": 0,
+      "packageDocs": 0
+    },
+    {
+      "version": "0.4.0-alpha.2",
+      "channel": "alpha",
+      "file": "0.4.0-alpha.2.json",
+      "baseline": false,
+      "counts": {
+        "features": 1,
+        "improvements": 4,
+        "fixes": 6,
+        "changes": 8
+      },
+      "guideEntries": 0,
+      "packageDocs": 0
+    },
+    {
+      "version": "0.4.0-alpha.3",
+      "channel": "alpha",
+      "file": "0.4.0-alpha.3.json",
+      "baseline": false,
+      "counts": {
+        "improvements": 1,
+        "fixes": 1,
+        "changes": 1
+      },
+      "guideEntries": 0,
+      "packageDocs": 0
+    },
+    {
+      "version": "0.4.0-rc.1",
+      "channel": "rc",
+      "file": "0.4.0-rc.1.json",
+      "baseline": false,
+      "counts": {
+        "features": 3,
+        "improvements": 13,
+        "fixes": 22,
+        "changes": 32
+      },
+      "guideEntries": 28,
+      "packageDocs": 11
+    }
+  ],
+  "guideEntryCount": 28,
+  "packageDocCount": 11
+}

@@ -15,6 +15,9 @@ import { runDoctor } from './lib/run.js'
 import { resolveEnv } from './lib/collect.js'
 import { renderMarkdown } from './lib/report.js'
 import { persistReport, readLatestReport, readLatestMarkdown, readHistory } from './lib/store.js'
+import { loadBuiltinKB, ensureQueueState, defaultQueueState, loadRegistrySnapshot, saveRegistrySnapshot, saveCatalog, versionPaths } from './lib/versions/store.js'
+import { buildVersionView, findVersionDetail, compactVersionList } from './lib/versions/service.js'
+import { probeHostRegistry } from './lib/versions/registry.js'
 
 export const name = 'compat-doctor'
 // webServer 必须在 inject 里：apply 执行时若 webServer 尚未就绪，ctx.get('webServer') 为 undefined，
@@ -242,9 +245,93 @@ export function apply(ctx, config = {}) {
     },
   }
 
+  /** M1：只读列出版本目录（catalog）与本地队列（queue），并给出弹窗决策逻辑的结果。 */
+  async function versionViewFor(args = {}) {
+    const env = resolveEnv(cfg.reportDir ? { dataDir: cfg.reportDir } : {})
+    const dataDir = dataDirOf(env, cfg)
+    const kb = loadBuiltinKB()
+    let state = dataDir ? ensureQueueState(dataDir) : defaultQueueState()
+    // 当前真实运行时（只读 cordisInspect；失败则退回 state.currentRuntime / null）
+    let runtimeVersion = null
+    try {
+      const insp = ctx.get('cordisInspect')
+      if (insp && typeof insp.query === 'function') {
+        const data = await insp.query('host', 'Runtime', 'getVersion', {}, undefined, AbortSignal.timeout(4000))
+        if (typeof data?.version === 'string') runtimeVersion = data.version
+      }
+    } catch { /* keep null */ }
+    if (runtimeVersion && dataDir && state.currentRuntime !== runtimeVersion) {
+      try {
+        state = { ...state, currentRuntime: runtimeVersion }
+        const { saveQueueState } = await import('./lib/versions/store.js')
+        saveQueueState(dataDir, state)
+      } catch { /* ignore */ }
+    }
+    let registrySnapshot = dataDir ? loadRegistrySnapshot(dataDir) : null
+    const refreshInfo = { attempted: false, ok: false, error: null }
+    if (args?.refresh === true) {
+      refreshInfo.attempted = true
+      try {
+        const fresh = await probeHostRegistry({ fetchImpl: globalThis.fetch })
+        registrySnapshot = fresh
+        if (dataDir) saveRegistrySnapshot(dataDir, fresh)
+        refreshInfo.ok = true
+      } catch (error) {
+        refreshInfo.error = String(error?.message ?? error)
+      }
+    }
+    const view = buildVersionView({ kb, registrySnapshot, state, runtimeVersion })
+    if (dataDir) {
+      try {
+        saveCatalog(dataDir, { schemaVersion: 1, generatedAt: new Date().toISOString(), baseline: view.baseline, lastAdapted: view.lastAdapted, registry: view.registry, summary: view.summary, prompt: view.prompt, versions: view.versions })
+      } catch { /* ignore */ }
+    }
+    return { dataDir, kb, state, registrySnapshot, view, refreshInfo, runtimeVersion }
+  }
+
+  const versionsTool = {
+    name: 'compat_versions',
+    description: 'M1 版本元数据与待处理队列（只读）：列出所有已知 DSH 版本（内置结构化知识库 + 可选 npm registry 只读候选），标注 channel/publishedAt/重要变更摘要/升级指南条数/包文档，以及本地队列状态（lastAdapted、unknown/seen/skipped/adapting/adapted/failed）与弹窗决策（仅 unseen 且 > lastAdapted 才自动弹）。传 refresh:true 只读查询 npm registry；传 version 查看单版本详情。只写自己的数据目录；不改 profile、不安装 0.4。',
+    parameters: {
+      type: 'object',
+      properties: {
+        refresh: { type: 'boolean', description: 'true 时只读 GET npm registry 的 @deepseek-ai/dsh 元数据并更新本地 registry-snapshot.json（默认 false，用缓存/内置 KB）。' },
+        version: { type: 'string', description: '可选：查看单个版本的结构化详情（release notes 分节、importantChanges、28 条升级指南摘要/affects/出处、包文档摘要）。' },
+      },
+      additionalProperties: false,
+    },
+    output: { schema: { type: 'object' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }] },
+    isConcurrencySafe: () => true,
+    async execute(args = {}) {
+      try {
+        const ctxOut = await versionViewFor(args)
+        const paths = ctxOut.dataDir ? versionPaths(ctxOut.dataDir) : null
+        const outputs = { dataDir: ctxOut.dataDir, versionsDir: paths?.dir ?? null, queuePath: paths?.queue ?? null, catalogPath: paths?.catalog ?? null, registrySnapshotPath: paths?.registrySnapshot ?? null }
+        if (typeof args?.version === 'string' && args.version.length > 0) {
+          const detail = findVersionDetail({ kb: ctxOut.kb, registrySnapshot: ctxOut.registrySnapshot, state: ctxOut.state, version: args.version })
+          if (detail === null) return { ok: false, tool: 'compat_versions', error: `版本 ${args.version} 不在已知 catalog 中（可用 compat_versions {refresh:true} 拉取 registry 候选）`, ...outputs }
+          return { ok: true, tool: 'compat_versions', readOnly: true, detail, registryRefresh: ctxOut.refreshInfo, ...outputs, note: 'detail 含 release notes 分节与升级指南条目摘要（guideZh 正文只给节选/路径/出处）；完整原始文档在 020/_research。' }
+        }
+        return {
+          ok: true, tool: 'compat_versions', plugin: PLUGIN, version: VERSION, readOnly: true,
+          ...ctxOut.view,
+          // 输出只列 baseline + 候选（+ 已 adapted）；全部版本（含低于基线的 50+ 历史版本）在 catalog.json
+          versions: compactVersionList(ctxOut.view.versions, ctxOut.view.lastAdapted),
+          allVersionsCount: ctxOut.view.versions.length,
+          registryRefresh: ctxOut.refreshInfo,
+          outputs,
+          note: 'M1 只读工具：列 catalog/queue 与弹窗决策；不改队列状态（状态迁移留给 M3/M4 及后续写工具）。skipped/pending 是待处理队列，可随时回来处理；只有 unseen 且 > lastAdapted 的版本才会自动弹出，同一进程只弹一次（createPromptGate）。refresh:true 仅只读查询 npm metadata。',
+        }
+      } catch (error) {
+        return { ok: false, tool: 'compat_versions', error: String(error?.message ?? error) }
+      }
+    },
+  }
+
   ctx.tools.register(statusTool)
   ctx.tools.register(checkTool)
   ctx.tools.register(reportTool)
+  ctx.tools.register(versionsTool)
 
   /* ------------------------------ route ------------------------------ */
   let webServer = null
@@ -294,6 +381,17 @@ export function apply(ctx, config = {}) {
   /* ---------------------- 可选：激活后自动 live 体检 ---------------------- */
   if (cfg.runOnActivate) {
     const timer = setTimeout(() => {
+      // M1：激活时初始化自己的版本队列/目录（不联网；只读内置 KB）。失败不影响其余能力。
+      try {
+        const env0 = resolveEnv(cfg.reportDir ? { dataDir: cfg.reportDir } : {})
+        const dir0 = dataDirOf(env0, cfg)
+        if (dir0) {
+          const kb0 = loadBuiltinKB()
+          const state0 = ensureQueueState(dir0)
+          const view0 = buildVersionView({ kb: kb0, registrySnapshot: loadRegistrySnapshot(dir0), state: state0, runtimeVersion: null })
+          saveCatalog(dir0, { schemaVersion: 1, generatedAt: new Date().toISOString(), baseline: view0.baseline, lastAdapted: view0.lastAdapted, registry: view0.registry, summary: view0.summary, prompt: view0.prompt, versions: view0.versions })
+        }
+      } catch (error) { try { console.error('[compat-doctor] version store init failed:', String(error?.message ?? error)) } catch { /* ignore */ } }
       exclusive(() => doCheck({ online: cfg.online === true, trigger: 'live:on-activate' }))
         .catch((error) => {
           // 只记录到进程日志与自己的数据目录，不写 profile。自动体检失败不影响工具/路由能力（用户仍可手动 compat_check）。

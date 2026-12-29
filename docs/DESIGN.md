@@ -104,7 +104,7 @@
 
 ## 7. 测试策略（C3）
 
-- 36 个 `node --test` 用例：semver（DSH prerelease 对齐）、declarations（engines/peer/workspace/无门禁/install-provided）、patch-lint（旧 win-bash id→候选、rename、dup、name mismatch、修复后 pass、presetRefs）、preset-drift（缺 tool-cordis + 旧 tool-office → fail；对齐 → pass；自定义仅列出）、tools（缺 pwsh 因果链、legacy cordis_inspect_query、重名、heavy guard 盲区解析、AGENTS 点名）、routes（401 通过/404/200 fail、对照 404、注入 fetch 探针、文档旧口径）、readiness（ctx.on(/timer 文本命中、clean pass、profile 命中）、storage unknown、registry fake metadata、client 入表/重复、report 全绿+历史故障组合+Markdown 渲染）。
+- 48 个 `node --test` 用例（M1 新增 12 条，见 §8.2）：semver（DSH prerelease 对齐）、declarations（engines/peer/workspace/无门禁/install-provided）、patch-lint（旧 win-bash id→候选、rename、dup、name mismatch、修复后 pass、presetRefs）、preset-drift（缺 tool-cordis + 旧 tool-office → fail；对齐 → pass；自定义仅列出）、tools（缺 pwsh 因果链、legacy cordis_inspect_query、重名、heavy guard 盲区解析、AGENTS 点名）、routes（401 通过/404/200 fail、对照 404、注入 fetch 探针、文档旧口径）、readiness（ctx.on(/timer 文本命中、clean pass、profile 命中）、storage unknown、registry fake metadata、client 入表/重复、report 全绿+历史故障组合+Markdown 渲染）。
 - fixtures 在 `fixtures/`；官方 shipped preset 副本在 `fixtures/official-presets/`（来源 0.3.0-rc.5 运行时，仅测试用）。
 - 真实 profile 的验证走 `snapshots/real-profile-2026-12-29.json`（只读工具观测），不进单测（避免机器相关）；由 CLI 回归验证。
 
@@ -120,6 +120,35 @@
 6. **compat_check 的 probeRoutes:false 透传**修复。
 
 回归测试：+4 条（共 36）。
+
+## 8.2 M1：版本元数据与待处理队列（设计）
+
+目标：为 M2/M3/M4 提供「版本事实库 + 持久待处理队列 + 弹窗决策逻辑」，不安装/不升级/不改 profile。
+
+模块：
+- `lib/versions/store.js`：路径、原子写（`atomicWriteJson`：临时文件→rename）、`loadBuiltinKB()`（`data/versions/index.json` + 版本 JSON）、queue 归一化/加载/保存、registry 快照与 catalog 读写。
+- `lib/versions/registry.js`：`probeHostRegistry()` 只读 GET `https://registry.npmjs.org/@deepseek-ai%2fdsh`，解析 `dist-tags`/`time`/`versions`，超时/HTTP 错误抛出；结果由调用方缓存到 `versions/registry-snapshot.json`。
+- `lib/versions/service.js`：纯函数 `channelOf`、`buildCatalogEntries`（KB + registry 合并、semver 排序）、`decorateWithState`、`computePrompt`、`createPromptGate`、`transitionVersion`（状态机）、`buildVersionView`、`findVersionDetail`。
+- `scripts/build-version-kb.mjs`：离线生成 KB（release notes 分节/importantChanges、升级指南 28 条 + guideZh 全文 + 出处行号 + affects/templateHint、11 份包文档摘要）。输入 `020/_research`；输出 `data/versions/`，随包发布、可重跑。
+- `index.js`：`compat_versions` 工具（只读列出）；激活时初始化 queue/catalog（不联网）。
+
+队列状态机（`TRANSITIONS`）：
+```
+unknown → seen | pending | skipped | adapting
+seen → pending | skipped | adapting
+pending ↔ seen/skipped；pending → adapting
+skipped → seen | pending | adapting
+adapting → adapted | failed
+failed → pending | skipped | adapting
+adapted → （终态；不可再迁移）
+```
+`pending` 是 `skipped`/待处理队列别名；`skipped/pending` 都不等于丢弃：仍保留在 queue.json，`prompt.items` 在需要弹窗时一并列出供批量选择。`transitionVersion(state, version, to, extra)` 返回新 state（不改入参），`extra.lastAdapted` 只在 `to='adapted'` 且更大时推进 `lastAdapted`。
+
+弹窗决策：`computePrompt` 的 `eligible = versions > lastAdapted && status !== adapted`；`unseen = eligible.filter(status==='unknown')`；`shouldShow = unseen.length>0`；`items = eligible`（`isNew` 标 unseen）；`skippedCount` 计 skipped/pending。`createPromptGate()` 在 `evaluate(view)` 第一次 `shouldShow=true` 时消费本次机会并返回 `{show:true}`，之后同进程返回 `{show:false, reason:'already-shown-this-process'}`；`shouldShow=false` 不消耗机会。M4 UI 只需在 DSH ready/new-session 时调 `evaluate`，按 `show` 渲染列表与按钮并调 `transitionVersion` + `saveQueueState`。
+
+安全边界：M1 的所有持久化只在 `$DSH_HOME/dsh-plugin-compat-doctor/versions/`；`compat_versions` 只读、只有显式 `refresh:true` 才发起 npm metadata GET；不安装 0.4、不写 profile、不读凭据。
+
+测试（`test/versions.test.mjs`，12 条）：KB 结构（28 指南/11 包文档/scope 分布/source 行号/templateHint）、channelOf、catalog 合并、view/prompt、状态机非法迁移、skipped/pending 待处理与重新选中、adapted 与 lastAdapted 推进、新版本到来一起列出、PromptGate 同进程一次、原子写与损坏 queue 归一化、registry 解析与错误、detail 不带 guideZh 全文、compactVersionList 输出紧凑。
 
 ## 8. 版本与兼容
 

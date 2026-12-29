@@ -44,8 +44,9 @@ CLI 会把它加入 `dependencies` 与 `dsh.profile.bundles`。方式二：在 P
 | `compat_check` | 跑一次完整只读体检；返回摘要 + 写入自己的报告目录。参数 `{online?: boolean, probeRoutes?: boolean}`（默认离线、默认做无凭据 GET 路由探测） | 只读 |
 | `compat_status` | 读最近一次体检摘要（`hasReport`、总判定、阻断/警告/needsRestart）；`{refresh:true}` 先重跑 | 只读 |
 | `compat_report` | 取报告：`format: summary \| markdown \| json \| history`；`{limit?: number}` | 只读 |
+| `compat_versions` | **M1**：列版本目录（内置 KB + 可选 registry 候选）+ 本地待处理队列 + 弹窗决策。参数 `{refresh?: boolean, version?: string}` | 只读（仅写自己的数据目录） |
 
-示例：先 `compat_check {}`，再 `compat_report {format:"markdown"}`。`online:true` 时才只读查询 npm registry 元数据作更新建议。
+示例：先 `compat_check {}`，再 `compat_report {format:"markdown"}`。`online:true` 时才只读查询 npm registry 元数据作更新建议。`compat_versions {}` 不联网；`compat_versions {refresh:true}` 只读 GET npm registry 的 `@deepseek-ai/dsh` metadata（约 61 个版本）并缓存；`compat_versions {version:"0.4.0-rc.1"}` 看单版本详情。
 
 ### 3.2 HTTP 路由（只读，位于 0.3+ 浏览器信任栅栏之后）
 
@@ -77,6 +78,10 @@ $DSH_HOME/dsh-plugin-compat-doctor/
   latest.json / latest.md            最新报告
   reports/report-<时间戳>.json|.md   带时间戳的历史报告
   history.json                       历史索引（最多 30 条）
+  versions/
+    queue.json                       持久队列：lastAdapted / baseline / currentRuntime / 每版本状态机（M1）
+    catalog.json                     合并 KB + registry 快照 + 队列状态后的版本目录视图（M1，生成物）
+    registry-snapshot.json           最近一次 refresh:true 的 npm registry 只读缓存（M1）
 ```
 
 ## 4. 它检查什么（v0.1 已实现）
@@ -192,7 +197,7 @@ $DSH_HOME/dsh-plugin-compat-doctor/
 # 或直接： node --test test/*.test.mjs   （需 COMPAT_DOCTOR_YAML_PATH 指向一份 yaml 包目录）
 ```
 
-当前：**36 tests / 36 pass / 0 fail**（约 0.2s）。测试只读 fixture；不联网（registry 用注入 fake fetch）。包含上线后新增回归：lockfile 不可用不崩溃（checkLock 形状）、unscoped root 工具表缺关键工具只 unknown、没有读到清单/workspace/manifest 时不得报 pass。
+当前：**48 tests / 48 pass / 0 fail**（约 0.2s）。测试只读 fixture / 内置 KB；不联网（registry 用注入 fake fetch）。包含上线后新增回归（lockfile 不可用不崩溃、unscoped root 工具表缺关键工具只 unknown、没有读到清单/workspace/manifest 时不得报 pass）与 M1 的 12 条（KB 结构/28 条升级指南+11 份包文档、channelOf、catalog 合并、view/prompt、状态机与非法迁移、skipped/pending 待处理、新版本到来一起列出、PromptGate 同进程只弹一次、原子写持久化、registry 解析/错误、detail、输出紧凑化 compactVersionList）。
 
 ## 8. 已知限制与未做（诚实清单）
 
@@ -256,4 +261,51 @@ dsh-plugin-compat-doctor/
 - 只读：不写真实 profile、不改 `node_modules`、不安装/升级/卸载/禁用、不授予/撤销豁免、不自动改 patch/preset。
 - 不读凭据：不打开 `.credentials.yaml`、cookie 文件、token；路由探测不带凭据；探针未复制凭据。
 - 报告仅写入 `$DSH_HOME/dsh-plugin-compat-doctor/`（自己的数据目录）与探针自己的 home；探针证据文件在 `docs/probe-evidence/`，不含 token/cookie。
-- 插件运行时只使用 DSH 公开服务面（`ctx.get(...)` 可选探测 + `ctx.tools.register` + `ctx.webServer.register`）；无额外 npm 依赖、无网络请求（除用户显式 `online:true` 的 registry 只读查询与用户本机 localhost 路由探测）。
+- 插件运行时只使用 DSH 公开服务面（`ctx.get(...)` 可选探测 + `ctx.tools.register` + `ctx.webServer.register`）；无额外 npm 依赖、无网络请求（除用户显式 `online:true` 的 registry 只读查询、用户本机 localhost 路由探测，以及 M1 `compat_versions {refresh:true}` 的 npm metadata 只读 GET）。
+
+## 12. M1：版本元数据与待处理队列（2026-12-29，按 leader 口径实现）
+
+**口径（已固化进 `lib/versions/service.js` 与测试）**
+
+1. **基线**：`lastAdapted` 初值 `0.3.0-rc.5`（当前已验基线）。候选 = 所有已发布版本中 semver > lastAdapted 且未 adapted 的版本。**不按通道静默过滤**：alpha / rc / stable 全进队列并标注 `channel` + `publishedAt`。
+2. **队列状态**：`unknown`（隐式未见过）→ `seen` → `adapting` → `adapted` | `failed`；`skipped` 是**待处理队列**（`pending` 为其别名/可互相迁移），不永久丢弃、不每次启动重复弹同一版本；可随时从队列面板/工具重新选中。非法迁移（如 skipped 直接 adapted、adapted 再 skip）抛错。`adapted` 时若带 `lastAdapted` 则只进不退。
+3. **弹窗决策（M1 只定数据/逻辑，UI 留 M4）**：`computePrompt` → 存在 **unseen（status=unknown）且 > lastAdapted** 的候选才 `shouldShow=true`；`items` 列出所有 > lastAdapted 且未 adapted 的版本（`isNew` 标未见过；新版本到来时旧 skipped/pending 一起列出供批量选择）；全是 seen/skipped 时 `shouldShow=false`。`createPromptGate()` 保证**同一进程只自动弹一次**（`fired` 后返回 `already-shown-this-process`；无 unseen 的评估不消耗这一次机会）。
+
+**数据契约**
+
+```
+$DSH_HOME/dsh-plugin-compat-doctor/versions/
+  queue.json   {schemaVersion:1, baseline:"0.3.0-rc.5", lastAdapted:"0.3.0-rc.5", currentRuntime, updatedAt,
+                versions:{ "<version>": {version,status,firstSeenAt,updatedAt,adaptedAt?,commit?,evidence?,note?} }}
+  catalog.json {schemaVersion:1, generatedAt, baseline, lastAdapted, registry:{fetchedAt,source,latest,next,distTags},
+                summary:{catalogTotal,candidateCount,unseen,seen,skipped,adapting,adapted,failed,kbStructured,registryOnly},
+                prompt:{shouldShow,lastAdapted,newCount,skippedCount,items:[...]}, versions:[...]}
+  registry-snapshot.json  最近一次 refresh:true 的 npm metadata 只读缓存（distTags/latest/next/versions[{version,publishedAt,deprecated}]/times）
+```
+
+全部原子写（同目录临时文件 → rename；测试验证无 `.tmp-` 残留）。写入仅发生在自己的数据目录，不写 profile。
+
+**内置版本知识库（随包 `data/versions/`，离线可读；由 `scripts/build-version-kb.mjs` 从 020/_research 生成，可重跑）**
+
+| 文件 | 内容 | 规模 |
+|---|---|---|
+| `0.3.0-rc.5.json` | 基线标记（lastAdapted） | baseline |
+| `0.4.0-alpha.1.json` | alpha.1 release notes 分节（features 2 / improvements 9 / fixes 16 / changes 25）+ outgoing 升级指南 12 条 | 62 KB |
+| `0.4.0-alpha.2.json` | alpha.2（features 1 / improvements 4 / fixes 6 / changes 8）+ outgoing 15 条 | 50 KB |
+| `0.4.0-alpha.3.json` | alpha.3（improvements 1 / fixes 1 / changes 1）+ outgoing 1 条 | 4.8 KB |
+| `0.4.0-rc.1.json` | rc.1 release notes 分节（features 3 / improvements 13 / fixes 22 / **changes 32**）、`importantChanges`（changes 全部 + 其他节提到升级指南/迁移的条目）、**28 条升级指南**（每条带 id/scopeVersion/item/summaryEn/summaryZh/links/source{file,line}/guideZh 全文/affects{areas,severity,templateHint,packages,configKeys}）、**11 份官方包文档摘要**（package/version/title/summary/headings/readme 路径） | 122 KB |
+
+- 升级指南 28 条按「离开版本」归档：scopeVersion 分布 `v0.4.0-alpha.1`=12、`v0.4.0-alpha.2`=15、`v0.4.0-alpha.3`=1；rc.1 挂全量累积影响面，alphaN 只挂各自 outgoing 子集（不重复存）。
+- 每条出处带 `dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md` 行号 + zh guide 相对路径；affects 是从条目/指南文本抽取的**提示性**分类（areas/severity/packages/configKeys/templateHint），不是 M3 最终适配逻辑；templateHint 例如 `codemod:service-key-colon`、`codemod:timer-to-std-timer`、`codemod:event-options-object`、`codemod:agent-carrier-scope-target`、`manual:ptc-scoped-repl`、`config:compaction-pressure-trigger`。
+- release notes 中 workflow/Ralph 移除、工具注册表等破坏性变更在 28 条指南中未单列，但都在 `importantChanges`/`sections.changes` 中保留，M3 影响面映射会用。
+
+**`compat_versions` 工具（只读）**
+
+- `{}`：不联网；读内置 KB + 缓存 registry 快照 + queue（首次调用/激活会创建 queue.json 与 catalog.json），返回 `baseline/lastAdapted/runtimeVersion/registry/summary/prompt/versions[]`。每个版本含 `version, channel, publishedAt, source, kbAvailable, baseline, status, adaptedAt, commit, counts, importantChangesCount, guideEntryCount, outgoingGuideCount, packageDocCount, highlights[], summary, deprecated`。
+- `{refresh:true}`：只读 GET `https://registry.npmjs.org/@deepseek-ai%2fdsh`，解析 `dist-tags`/`time`/`versions`（实测：latest/next=`0.4.0-rc.1`，alpha=`0.4.0-alpha.3`，61 个版本；`0.4.0-alpha.1..3`、`0.4.0-rc.1` 的 publishedAt 已拿到），缓存到 `registry-snapshot.json`；失败不崩，`registryRefresh.error` 如实返回并用缓存/KB。
+- `{version:"0.4.0-rc.1"}`：单版本详情（sections 全文条目、importantChanges、28 条指南摘要+affects+出处、guideZh 只给节选 500 字避免输出爆炸、11 份包文档摘要）；完整 guideZh 在 KB 文件和 020/_research。
+- 工具**不修改队列状态**（状态迁移函数 `transitionVersion` 已实现并测试，等 M3/M4 的写入口/面板调用）。插件激活时也会用内置 KB 初始化 queue/catalog（不联网、失败不影响体检）。
+
+**实测（真实运行环境）**：registry 只读扫描成功（61 个版本、dist-tags 如上）；内置 KB：rc.1 指南 28 条、包文档 11 份；默认队列 4 个候选（alpha.1/2/3/rc.1）全部 unseen → `prompt.shouldShow=true`。工具 live 调用结果见交付回报。
+
+**未做（M4 / 后续）**：弹窗 UI、队列面板、点「适配/跳过」的交互入口（写工具）；M1 只完成数据契约、逻辑、KB、registry 扫描与只读工具。
