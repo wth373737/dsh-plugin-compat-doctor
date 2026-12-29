@@ -1,0 +1,327 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-29T15:13:37.853Z",
+  "targetVersion": "0.4.0-rc.1",
+  "kbGuides": 28,
+  "mode": "offline-read-only-plan",
+  "repos": [
+    {
+      "name": "@local/dsh-plugin-compat-doctor",
+      "kind": "worktree",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/dsh-plugin-compat-doctor",
+      "status": "ok",
+      "filesScanned": 32,
+      "auto": 0,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 0,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "none"
+      },
+      "proposedChanges": [],
+      "manualReview": []
+    },
+    {
+      "name": "@local/dsh-prompt-studio",
+      "kind": "worktree",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/dsh-prompt-studio",
+      "status": "ok",
+      "filesScanned": 2,
+      "auto": 0,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 0,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "none"
+      },
+      "proposedChanges": [],
+      "manualReview": []
+    },
+    {
+      "name": "dsh-plugin-context-layers",
+      "kind": "worktree(subdir)",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/dsh-plugin-context-layers/dsh-plugin-context-layers",
+      "status": "ok",
+      "filesScanned": 2,
+      "auto": 0,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 0,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "none"
+      },
+      "proposedChanges": [],
+      "manualReview": []
+    },
+    {
+      "name": "dsh-engineering-team",
+      "kind": "worktree",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/dsh-engineering-team",
+      "status": "ok",
+      "filesScanned": 15,
+      "auto": 0,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 0,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "none"
+      },
+      "proposedChanges": [],
+      "manualReview": []
+    },
+    {
+      "name": "dsh-plugin-explainer",
+      "kind": "worktree",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/dsh-plugin-explainer",
+      "status": "ok",
+      "filesScanned": 4,
+      "auto": 0,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 0,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "none"
+      },
+      "proposedChanges": [],
+      "manualReview": []
+    },
+    {
+      "name": "dsh-chat-lite",
+      "kind": "worktree",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/dsh-chat-lite",
+      "status": "ok",
+      "filesScanned": 44,
+      "auto": 1,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 1,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "low-medium"
+      },
+      "proposedChanges": [
+        {
+          "rule": "cordis-associate-colon",
+          "guideId": "cordis-associate-colon",
+          "risk": "medium",
+          "line": 2675,
+          "before": "'remote.workspaceFiles'",
+          "after": "'remote:workspaceFiles'",
+          "file": "client.js",
+          "symbol": "cordis-associate-colon",
+          "auto": true,
+          "guide": {
+            "guideId": "cordis-associate-colon",
+            "item": "Cordis associated service keys use `:` instead of `.`",
+            "summaryZh": "Cordis 关联服务键名现在使用 `:` 而非 `.`（`remote:<namespace>`、`connection:authentication`、`uiSession:sessionStatus`）；属性访问写法保持 `.` 不变；运行时仍接受旧 `.` 键名且不输出告警，该兼容将在后续破坏性发布中移除。",
+            "source": {
+              "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+              "line": 40
+            },
+            "links": {
+              "en": "v0.4.0-alpha.1/cordis-associate-colon/guide.md",
+              "zh": "v0.4.0-alpha.1/cordis-associate-colon/guide.zh.md"
+            },
+            "scopeVersion": "v0.4.0-alpha.1"
+          },
+          "sourceEvidence": {
+            "file": "dsh-0.4.0-rc.1/package/docs/upgrade-guide/README.md",
+            "line": 40
+          }
+        }
+      ],
+      "manualReview": []
+    },
+    {
+      "name": "dsh-plugin-cookie-whitelist",
+      "kind": "worktree",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/dsh-plugin-cookie-whitelist",
+      "status": "ok",
+      "filesScanned": 19,
+      "auto": 0,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 0,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "none"
+      },
+      "proposedChanges": [],
+      "manualReview": []
+    },
+    {
+      "name": "dsh-plugin-chat-export",
+      "kind": "worktree",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/dsh-plugin-chat-export",
+      "status": "ok",
+      "filesScanned": 6,
+      "auto": 0,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 0,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "none"
+      },
+      "proposedChanges": [],
+      "manualReview": []
+    },
+    {
+      "name": "dsh-resource-guard",
+      "kind": "worktree",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/dsh-resource-guard",
+      "status": "ok",
+      "filesScanned": 14,
+      "auto": 0,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 0,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "none"
+      },
+      "proposedChanges": [],
+      "manualReview": []
+    },
+    {
+      "name": "dsh-plugin-sandbox-mode",
+      "kind": "worktree",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/dsh-plugin-sandbox-mode",
+      "status": "ok",
+      "filesScanned": 2,
+      "auto": 0,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 0,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "none"
+      },
+      "proposedChanges": [],
+      "manualReview": []
+    },
+    {
+      "name": "dsh-video-localmodel",
+      "kind": "worktree",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/dsh-video-localmodel",
+      "status": "ok",
+      "filesScanned": 4,
+      "auto": 0,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 0,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "none"
+      },
+      "proposedChanges": [],
+      "manualReview": []
+    },
+    {
+      "name": "dsh-plugin-ollama-bridge",
+      "kind": "clone+newbranch",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/dsh-plugin-ollama-bridge",
+      "status": "ok",
+      "filesScanned": 1,
+      "auto": 0,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 0,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "none"
+      },
+      "proposedChanges": [],
+      "manualReview": []
+    },
+    {
+      "name": "dsh-plugin-mail-triage",
+      "kind": "clone+newbranch",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/dsh-plugin-mail-triage",
+      "status": "ok",
+      "filesScanned": 8,
+      "auto": 0,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 0,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "none"
+      },
+      "proposedChanges": [],
+      "manualReview": []
+    },
+    {
+      "name": "@local/dsh-expert-consult",
+      "kind": "snapshot-no-git",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/_local-only-snapshots/dsh-expert-consult",
+      "status": "ok",
+      "filesScanned": 2,
+      "auto": 0,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 0,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "none"
+      },
+      "proposedChanges": [],
+      "manualReview": []
+    },
+    {
+      "name": "@local/dsh-ui-spacing",
+      "kind": "snapshot-no-git",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/_local-only-snapshots/dsh-ui-spacing",
+      "status": "ok",
+      "filesScanned": 2,
+      "auto": 0,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 0,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "none"
+      },
+      "proposedChanges": [],
+      "manualReview": []
+    },
+    {
+      "name": "@local/windows-desktop-consent",
+      "kind": "snapshot-no-git",
+      "repoPath": "I:/agent/m3-worktrees/0.4.0-rc.1/_local-only-snapshots/windows-desktop-consent",
+      "status": "ok",
+      "filesScanned": 1,
+      "auto": 0,
+      "manual": 0,
+      "uncertain": [],
+      "risk": {
+        "auto": 0,
+        "manual": 0,
+        "uncertain": 0,
+        "highest": "none"
+      },
+      "proposedChanges": [],
+      "manualReview": []
+    }
+  ]
+}

@@ -233,3 +233,32 @@ adapted → （终态；不可再迁移）
 
 ### 10.5 下一步（M4 后续，不在本轮）
 - 把 request-adapt 接到 M3 引擎执行（备份/分支/回滚/验收/证据写回/状态 adapting→adapted/failed）；弹窗增加适配进度/失败原因；设置面板/队列入口跳转详情；locale 接入与可访问性强化；引擎真实执行前不安装 0.4。
+
+## 11. M3 真实执行设计（按版本适配：0.4.0-rc.1，2026-12-29 定稿；尚未执行任何真实适配写入）
+
+> 输入路线：`I:\agent统筹规划\020\插件任务书\01B_M3_执行路线_按版本适配.md`。用户模型：**一个 DSH 版本 ↔ 一个对应插件版本**；对选中但未日常使用的新 DSH 版本，用独立 `DSH_HOME`+独立端口的官方真实 Web 靶子提前适配、验证、版本化；只在版本分支/worktree 改，不动当前 0.3 main/真实 profile；不安装 0.4 到真身；不做跨版本 bootstrap/热切换；仅 0.4.0-rc.1。
+
+### 11.1 阶段与隔离
+- **准入**：`$DSH_HOME/dsh-plugin-compat-doctor/versions/queue.json` 中目标 `0.4.0-rc.1` 为 pending 且用户选中；只适配 wth373737 自有 16 插件（`data/adaptation/plugin-repos.json` 的 14 本地/self + 2 git-only）；第三方只报告不改；未选版本不做矩阵。
+- **工作区**：每插件在 `I:\agent\m3-worktrees\0.4.0-rc.1\<slug>` 的独立 worktree/clone/快照上工作，分支名统一 `dsh-0.4.0-rc.1`（从各自 clean HEAD 拉出；context-layers 的 git root 为父目录、插件在其子目录）。main/master、真实 0.3 profile、真实运行工作树不动；原 main 未提交改动不暂存/不丢弃（0.4 分支从 clean HEAD 起）。3 个 @local 无 git/无 GitHub remote（expert-consult、ui-spacing、windows-desktop-consent）只能快照工作，待用户决定新建仓库或本地交付，不伪造 commit/tag。
+- **靶子**：独立 DSH_HOME（T1：`I:\agent\.dsh-probes\compat-0.4.0-rc.1`，port 3096，Node 24.24.0，official `@deepseek-ai/dsh@0.4.0-rc.1 web --no-open`）+ 同步真身清单但不复制凭据/cordis.patch/会话；T2 为测试部独立 home/port 3097。**任何时刻最多一个 0.4 重实例**（resource-guard 安全并发≤1）；结束/轮次间停进程树并确认端口无监听，保留 home/日志（脱敏；一次性 token URL 不入库）供审计。不复制凭据除非授权做模型冒烟且用后即删。
+- **旧版阻断优先**：旧插件原样放靶子启动 → 记录 active/disabled/skipped-version-gate/failed/missing；S0 boot-blocking（新 DSH 启动失败/主界面不可用）最高级立即单独上报用户，不默默跳过；不搞运行时兜底/豁免/热切换。
+
+### 11.2 备份与真实 apply
+1. **备份**：改动前为每个工作树建 `backup/<timestamp>-<plugin>-0.4.0-rc.1/`（记录 base commit、`git status --porcelain`、文件 sha256 清单；放插件数据目录/本地证据）；记录 journal（时间/插件/操作者/变更文件/前后 sha）。
+2. **规划**：`compat_plan_adaptation`/离线 `scripts/m3-plan-worktrees.mjs` 用 0.4.0-rc.1 KB（28 条指南+release notes+包文档）只读扫描，输出每插件 plan（auto/manual/uncertain，全部引用 guide id/源文件行号/文件/符号/风险）；工具本身只读，不写真实插件。
+3. **应用规则**：只自动应用 plan 中 auto=true 且已审查的机械 codemod（当前 3 条：cordis-event-options、cordis-associate-colon、cordis-std-timer）；manualReview high / uncertain 非空或遇到新 API 语义不明确 → **停下报告**，不猜改。当前离线结果：仅 dsh-chat-lite client.js:2675 `'remote.workspaceFiles'→'remote:workspaceFiles'` 一处候选；其余 15 个无自动命中；这只说明已机械化 3 条规则命中，剩余 25 条及运行时兼容仍需 live 验证。
+4. **包元数据（仅版本分支）**：更新 package.json `engines.dsh` 为 `>=0.4.0-rc.1 <0.5.0-0`（实测通过后生效；4 个无门禁插件补 engines：expert-consult/windows-desktop-consent/ollama-bridge/mail-triage）；`version` 按实际 diff：运行时代码/清单变更 → minor+1（patch=0），仅元数据 → patch+1（草案见 `docs/M3-ADAPTATION-PREP.md` §3）；README/CHANGELOG 加「适配 DSH 0.4.0-rc.1」。不改 main 声明。
+5. **逐插件验证（0.4 靶子，串行）**：把该版本工作树链接/隔离安装到探针 profile（不污染真身）→ 重启靶子 → ① listPlugins 目标插件 active；② Client 入表且页面无错/可渲染；③ 工具面出现该插件工具；④ 路由无 cookie 401/带 cookie 插件 JSON（或预期响应）；⑤ M2 风格真实只读 UI 场景 + 截图/manifest（本地证据；0.4 下的选择器/坐标需按新 UI 调）；⑥ 插件仓库自身单测/类型检查。**执行部自测并交证据；最终验收结论由测试部（dept-test）独立给出**，执行部不替测试部结论。若 0.4 Client/API 与 0.3 差异导致旧代码失败，记录具体错误/日志并停下评估最小修改或报告 blocker；不盲目堆改动。
+6. **失败/回滚**：任何一步失败→保留失败日志/diff/证据→回滚该工作树改动（`git restore`/`git clean -fd` 仅工作树内，或按备份 sha 还原）→停靶子→队列不写 adapted（记 failed/blocker 并说明）；S0 立即报用户；绝不把失败写成通过、绝不 force push、绝不污染真身。
+
+### 11.3 版本化、提交与 tag 策略（仅通过验收的插件）
+- **commit**：在各插件 0.4 分支工作树提交（信息含 `适配 DSH 0.4.0-rc.1` + new version + 摘要；只包含该插件代码/README/包声明，不含凭据/本地截图/manifest/临时日志）。先本地 commit，push 在验收/批准后。
+- **push**：只 push 该插件自己的 `dsh-0.4.0-rc.1` 分支到其 GitHub origin；**不 push main、不 force push、不改第三方仓库**。若 push 被拒，报 leader/commit 号。
+- **tag**：每个通过插件在其仓库创建并 push：`v<newPluginVersion>`（插件版本 tag，如 `v0.2.0`）与 `dsh-0.4.0-rc.1`（对应 DSH 版本 tag），指向验收通过的 commit；仅验证通过后创建，不提前打 tag。3 个无 git 仓库除外（待决定）。
+- **证据与队列写回**：在每个通过插件的本地证据目录记录 commit/tag/截图/manifest/测试部结论引用；全部或逐插件验收通过后，把 `0.4.0-rc.1` 队列状态从 pending→adapted（记录 adaptedAt、plugins[{name,oldVersion,newVersion,commit,tag,evidence}]），只有真实通过才推进 lastAdapted/adapted；失败记 failed 及原因；不安装 0.4 到真实 profile、不自动切换。
+- **用户报告**：每轮简短报告：目标版本；旧版启动阻断（S0/阻断清单）；逐插件旧→新版本、commit/tag、证据与测试部结论；不确定/需用户决定项（如 3 个无 git 插件发布去向）；下一步。
+
+### 11.4 本轮已做/未做
+- 已做（2026-12-29）：T1 靶子启动+旧版阻断基线（`docs/m3-target-0.4.0-rc.1/REPORT.md`，commit `7393b1e`）；11 个 git 仓库建 `dsh-0.4.0-rc.1` worktree、2 个 git-only clone+新分支、3 个非 git 快照；离线 16 插件 plan（`docs/m3-adaptation-plan-0.4.0-rc.1/plan.json`）；本设计。
+- 未做（等 T2 归还窗口/用户决定）：任何真实插件代码/声明改动、0.4 靶子内新插件安装验证、commit/tag/push 到各插件仓库、队列 adapted 写回、新执行者 hire（若需可 team_hire 待批）。
