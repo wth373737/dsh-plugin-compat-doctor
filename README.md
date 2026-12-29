@@ -1,0 +1,259 @@
+# dsh-plugin-compat-doctor · 插件兼容体检器（v0.1，只读）
+
+> 包名 `@local/dsh-plugin-compat-doctor` · 行 id `compat-doctor` · 版本 `0.1.0` · `engines.dsh: ">=0.3.0-rc.5 <0.4.0-0"`（已在 0.3.0-rc.5 实测）
+> 独立工作目录：`I:\agent统筹规划\023\dsh-plugin-compat-doctor`。**本轮只交只读诊断，不安装、不改真实 profile。**
+
+给这台 DSH 的“兼容体检器 + 升级伴侣”：每次 DSH 运行时、第三方插件或自有插件变动后，一键回答：
+
+1. 现在装了什么，版本文件和声明（engines/peer/pin/override）是否正确？
+2. 它真的激活了吗、Client 入表了吗、工具在不在、路由鉴权语义对吗？
+3. 哪些东西**静默失效**了 —— 旧行 id / 旧包名 / 旧 preset 项被改名、工具消失、路由语义变了？
+4. 怎么安全地修、怎么验证、怎么回滚？（v0.1 只给建议与候选，**不自动修**）
+
+---
+
+## 1. 边界（不做官方已经做的）
+
+- 官方 `plugin_manager`（0.4 起还有 `listVersions` / `updateBundle`）负责安装/升级/豁免。本插件**不做**插件市场、安装器、更新器、自动下载。
+- **不自动**改 registry 包在 `node_modules` 的副本，**不自动**写 `compatibility.json` 豁免，**不自动** disable 插件，**不自动**改代码或 `cordis.patch.yml`。
+- 唯一卖点是官方不做的**本地混装只读诊断**：跨插件契约、个人 patch/preset、profile pin、link 插件声明、行为验证（隔离探针）、升级就绪度。
+- 本插件本身**不读取任何凭据**（不碰 `.credentials.yaml`、cookie、token）；不写真实 profile；报告只写自己的数据目录 `$DSH_HOME/dsh-plugin-compat-doctor/`。
+- 不碰 `.engineering-team`；不修改 020 任务书或已有插件。
+
+## 2. 安装（已由用户授权，2026-12-29 14:30 +08 装入真实 profile 并 live 验证）
+
+真实 `desktop` profile 的安装由 leader 通过官方 `plugin_manager install_bundle` 完成：
+`plugin_manager { action:"install_bundle", target:"I:\\agent统筹规划\\023\\dsh-plugin-compat-doctor" }` → `@local/dsh-plugin-compat-doctor@0.1.0`，`enabled=true`，`application=applied`；本会话随即收到 `compat_status / compat_check / compat_report` 三个工具，`plugin_manager list_plugins` 中 `include:compat-doctor` 为 **active**。安装前后备份/差异/哈希见本地 `docs/INSTALL-JOURNAL.md`（不入公开仓库）。
+
+等价方式一（官方 CLI，隔离探针已实测；注意 desktop profile 被桌面应用独占管理时可能被拒/需放行）：
+
+```powershell
+dsh plugin --profile <profile> add "link:I:/agent统筹规划/023/dsh-plugin-compat-doctor"
+```
+
+CLI 会把它加入 `dependencies` 与 `dsh.profile.bundles`。方式二：在 Plugins 页面用 **Add plugin** 选择本目录。装完在 **新会话/重启后** 可见 `compat_status` / `compat_check` / `compat_report` 三个工具（桌面端 `install_bundle` 会热应用；本机实测 HMR 立即下发工具，无需重启）。
+
+> 声明只在实测后放宽：`engines.dsh = ">=0.3.0-rc.5 <0.4.0-0"`。0.4 尚未安装，本插件对 0.4 只做静态就绪提示。
+
+## 3. 怎么用
+
+### 3.1 Agent 工具（Host）
+
+| 工具 | 作用 | 安全 |
+|---|---|---|
+| `compat_check` | 跑一次完整只读体检；返回摘要 + 写入自己的报告目录。参数 `{online?: boolean, probeRoutes?: boolean}`（默认离线、默认做无凭据 GET 路由探测） | 只读 |
+| `compat_status` | 读最近一次体检摘要（`hasReport`、总判定、阻断/警告/needsRestart）；`{refresh:true}` 先重跑 | 只读 |
+| `compat_report` | 取报告：`format: summary \| markdown \| json \| history`；`{limit?: number}` | 只读 |
+
+示例：先 `compat_check {}`，再 `compat_report {format:"markdown"}`。`online:true` 时才只读查询 npm registry 元数据作更新建议。
+
+### 3.2 HTTP 路由（只读，位于 0.3+ 浏览器信任栅栏之后）
+
+`GET /compat-doctor/api?mode=health|status|check|report|history`
+
+- 无 cookie → **401**（平台栅栏；不是本插件返回的）；带有效 cookie → 本插件 JSON / Markdown。
+- `?mode=check&format=full` 触发一次 live 只读体检并返回完整报告；`?mode=report&format=markdown` 取最新 Markdown。非 GET → 405。
+- 无 client 半边（v0.1 不做面板；UI 可选）。
+
+### 3.3 离线只读复现（不加载进任何 DSH 进程）
+
+`scripts/check-offline.mjs` 读取真实 profile 文件 + 可选 live 快照：
+
+```powershell
+# 推荐用带 asar 支持的 Electron-as-Node 运行（真实安装目录在 app.asar 中）
+$env:ELECTRON_RUN_AS_NODE='1'
+& 'D:\DeepseekHarness\DeepSeek Harness.exe' 'scripts\check-offline.mjs' `
+  --snapshot 'snapshots\real-profile-2026-12-29.json' --online
+```
+
+- `--snapshot` 是本会话通过**只读 agent 工具**（`plugin_manager list_plugins`、`cordis_inspect Runtime.getVersion / Config.listConfigs / Tool.listTools`）取得的真实运行快照，由 `scripts/extract-snapshot-from-session.mjs` 从本会话自己的日志原样抽取（不读其他会话、不读凭据）。
+- 不加 `--snapshot` 只做文件级检查（runtime 未知，得不出完整判定，但可用来对拍）。
+- 报告落盘位置：`$DSH_HOME/dsh-plugin-compat-doctor/`（可用 `--data-dir` / `--no-persist` 控制）。
+
+### 3.4 报告存放（本插件自己的数据目录）
+
+```
+$DSH_HOME/dsh-plugin-compat-doctor/
+  latest.json / latest.md            最新报告
+  reports/report-<时间戳>.json|.md   带时间戳的历史报告
+  history.json                       历史索引（最多 30 条）
+```
+
+## 4. 它检查什么（v0.1 已实现）
+
+状态只有 `pass | warn | fail | skip | unknown`；**unknown / skip 绝不算 pass**。每项带证据（文件+行 / 接口返回摘要）与建议。
+
+### 管线 A — 版本与声明
+
+- **A1** 运行时事实：DSH 版本（`cordisInspect host Runtime.getVersion`，精确 prerelease）、Node、平台、pid、DSH_HOME/profile/install 路径、webUrl、采集时间与来源。
+- **A2** 行状态：`pluginManager.listPlugins()` 全部 322 行：enabled/active/未 active/未启用、fiberPhase 分布；区分用户/默认关闭 vs enabled 未 active（后者 fail + 推测原因）。bundle 有序清单（版本/来源 link·file·git·registry·install-provided/是否安装）。
+- **A3** 一致性：4 个 `@deepseek-ai/*` override 必须严格 == 运行时；profile 内 `@deepseek-ai/dsh*` 副本比对；第三方 override/子包版本漂移/allowBuilds 提示；bundle 选择 ↔ dependencies ↔ 实际安装；lockfile 解析版本 vs 声明（含 specifier、peer 后缀清理）；git 依赖 pin 方式（固定 commit vs 默认分支/范围）；`compatibility.json` 精确豁免逐条列为**风险接受**。
+- **A4** 每个已安装 bundle 的声明判定，语义**对齐 0.3.0-rc.5 的 `dsh-app-boot.unmetRequirements()`**：有 `engines.dsh` 只看它；否则 `peerDependencies` 里 `@deepseek-ai/dsh` / `@deepseek-ai/dsh-*` 全部要接受；`includePrerelease: true`（所以 `>=0.1.0-rc.2 <0.4.0-0` 接受 `0.3.0-rc.5`，`^0.3.0` 不接受 rc）；peer 的 `workspace:^|~|*` 视为当前运行时；无任何声明 = 无条件放行并**标 warn**（运行时自带的官方 install-provided bundle 不计告警）。`verifiedEvidence` 字段：声明接受 ≠ 验证通过。
+- **A5** （可选 `online:true`）只读查询 npm registry metadata：列出每个 registry 依赖的 installed / latest / 是否有更新 / latest 是否接受当前运行时 / 接受当前运行时的最高候选。**只建议，不安装不升级**；0.4 起应优先官方 `listVersions`。
+
+### 管线 B — 静态结构/冲突
+
+- **B1 `patchCheck`**：解析 `cordis.patch.yml`（复用运行时自带 `yaml`，拿到精确行号）。顶层每个覆盖 id vs live `patchId` 集合（`Config.listConfigs` 全量）。对不上 → fail；候选优先级：**同 moduleName 的 live 行** → Casebook 改名表 → patchId 相似度。另查：id 命中但 name 不一致、重复 id、无 id 顶层项、声明的包名是否可解析（旧包名给候选）。统计 matched / effective。preset 内嵌行单独检查 id 唯一性与 moduleName 可解析（`B1.presetRefs`）。
+- **B2 `presetDrift`**：与运行时 shipped preset（`@deepseek-ai/dsh-web-app/presets/*.patch.yml`）顶层插件 id 集合 diff：missing / extra / renamed（Casebook 改名 + 相似度配对）/ moduleName 不存在 / 重复 id；自定义 preset 只列出不 diff；live 中额外的 preset 列出。
+- **B3 `clientChecks`**：自动断言仅限：声明了 `dsh.client` 的已安装包是否都入 `clientModules.graph()` 表、模块 id 是否重复、id 归属是否异常。**bundle 入表 ≠ UI 正常**：真实渲染/交互在 `manualChecklist` 里列清需人眼/浏览器验收项（本报告不宣称渲染通过）。
+- **B4 `tools`**：live 工具名（`Tool.listTools` agent 可见，回退 `ctx.tools.getAll()`）vs 关键工具清单（`pwsh`、`win_bash`、`cordis_inspect`、`team_status`、`context_measure`）；缺 `pwsh` 时给出已知因果链（win-bash 行 id 漂移 → replacePwsh 回默认 true → pwsh 被撤 → 需重启刷新请求头）；旧名残留（`cordis_inspect_query` 等 → warn）；重名；前缀分组（无 owner 数据，不断言冲突）；`resource-guard` heavy 列表（源码解析 `SHELL_TOOLS`/`FANOUT_TOOLS`/`isHeavyTool` 前缀）vs 实际工具，未覆盖的 `task_board_*` / `team_*` 等间接触发/唤醒工具 → warn 只提示；`$DSH_HOME/AGENTS.md` 点名的 `ollama_ask`/`ollama_batch` 等是否存在。
+- **B5 `routes`**：对已知插件路由做**无凭据 GET**（不跟随重定向）：0.3+ 期望 **401**（不是 404/200）；再探一个必然不存在的对照路径期望 **404**，以区分「401 栅栏」与「路径不存在」。记录 status / content-type。**带 cookie 的探测不在插件内进行**（插件不读浏览器 cookie），报告里如实标 `withCookie: not-run`；由隔离探针脚本另外实测（见下）。`authDocs`：扫描已安装插件 README，若仍写“无需鉴权/unauthenticated”等与 0.3+ 冲突口径 → warn。
+- **B6 `storage`**：只读列出 `$DSH_HOME/storages` 数据域、大小、JSON 顶层键/version 标记（如 `workspace.json unit.version=2`）；0.4 目标 v3 的迁移影响**不自动判 pass**，标 unknown，留待 0.4 探针实测。
+- **B7 `upgradeReadiness`**（0.4 静态前瞻，**只提示不修代码**）：17 类已知变更面（服务键 `.`→`:`、`ctx.on/once` 对象参数、timer→std:timer、AgentFactory.start、agentCarrier 移除、Session fork、workflow/Ralph、preset 工具注册表、储存 v3、MessageSourceMap、workspace files/controller、compaction/辅助模型、React 19、useTheme/usePresentation、sessionActivities、panel.indicator、settings.general.item）逐行扫描自有 link 插件源码 + profile 配置（patch/workspace），输出「插件×条目×文件:行×严重度」。命中=需要人工复核的线索，不是确定破坏。
+
+### 管线 C — 行为验证
+
+- **C1 live 采集**：在 DSH 进程内只读使用 `cordisInspect`（Runtime/Config/Tool provider）、`pluginManager.listPlugins()`、`tools.getAll()`、`clientModules.graph()`、`agentPresets.list()`；任何单项失败记 errors，不使整体失败。真实 profile 快照模式等价使用只读工具观测（本轮）。
+- **C2 隔离探针**：独立 `DSH_HOME=I:\agent\.dsh-probe-compat`、独立端口 3095、便携 Node 24.24.0 + npm 缓存的 `@deepseek-ai/dsh@0.3.0-rc.5`；profile 为 fresh `web` 模板 + `link:` 本插件（+ 仅探针用的 driver）。**证据见 `docs/PROBE-EVIDENCE.md`**。
+- **C3 fixture 回归**：`fixtures/` + `test/`（**36** 个 `node --test` 用例）覆盖：旧 `dsh-win-bash` id→同 moduleName 候选 `web-ui-win-bash`；旧 remote 行/包改名；preset 缺 `tool-cordis`/旧 `tool-office`；engines 不含运行时被拒；核心 pin 不一致；无声明 warn；路由无 cookie 期望 401（404/200 都 fail）；工具表缺 `pwsh`、旧名 `cordis_inspect_query`；resource-guard 盲区；文档旧鉴权口径；readiness 命中 `ctx.on(`/`timer`；registry 候选；报告装配/全绿/历史故障组合。
+- **C4 冒烟 manifest 约定**：本插件自带 `compat/smoke.json`（工具/路由/row id/最小冒烟动作/依赖/是否重活）；采集层会自动发现任何已安装插件的 `compat/smoke.json` 并合并其 routes 到探测目录。后续自有插件可逐步补该文件。
+- **C5 needsRestart**：报告 `needsRestart:{needed,reasons}`；在以下情形标 true：有陈旧 patch id 待修（修后工具面可能热更新但请求头只在 resume 重写）、缺关键工具、enabled 未 active。**本插件从不自行重启用户的 DSH。**
+
+### 管线 D — 报告
+
+- **D1** 结构化 JSON + 中文 Markdown：`{schemaVersion, generatedBy, readOnly:true, collectedAt, durationMs, source, trigger, runtime, summary, checks[], blockers[], warnings[], unknowns[], skipped[], rows, bundles, declarations, versionCheck, exemptions, patchCheck, presetDrift, clientChecks, tools, routes, storage, upgradeReadiness, needsRestart, ...}`。每个 check：`{id,title,status,summary,evidence[],suggestion}`；细节在对应 section 的 `data`。
+- **D2** 落盘 `$DSH_HOME/dsh-plugin-compat-doctor/`（带时间戳 + latest + history）。
+- **D3** 三个 agent 工具 + HTTP 只读路由；面板未做（可选）。
+- **D4/D5** 第一版无任何 profile 写入；修复建议只给文字/候选。回滚台账**设计**见 `docs/DESIGN.md` §6（v0.2 实现，备份-原子写-hash-验证-回滚）。
+
+## 5. 本机真实 profile 只读体检结果
+
+### 5.1 安装后 live 复验（**当前最新**；2026-12-29 14:38:34 +08，`source: live`，`trigger: tool:compat_check`）
+
+插件装入真实运行中的 DSH 0.3.0-rc.5 进程后，由 agent 调用 `compat_check {}` 产出：**总判定 warn — pass 17 / warn 4 / fail 0 / skip 1（A5 离线）/ unknown 1（B6）**；`needsRestart.needed=false`；`profileDir=I:\agent\.dsh\profiles\desktop`、`profileName=desktop`、`readErrors=[]`。报告已写入 `$DSH_HOME/dsh-plugin-compat-doctor/latest.json|md`（并复制到本地 `docs/real-profile-report.md|json`，不入公开仓库）。
+
+| 维度 | live 实测 |
+|---|---|
+| 行状态 | 总 **323** 行（含新装 compat-doctor）：enabled **293** 行、**293 active**、0 未 active；未启用 30 行。新行 `include:compat-doctor`：enabled=true / fiberPhase=active / patchId=compat-doctor |
+| bundle / lock | 39 个已选 bundle 与 deps/安装一致；lock 24 个 registry/link 依赖一致；4 个核心 pin 全 == 0.3.0-rc.5；无豁免 |
+| 声明 | 全部接受运行时；7 个非官方包无门禁（同下）；9 个官方 install-provided 无门禁不计告警 |
+| B1 / B2 | 17/17 覆盖命中生效，stale 0；preset-cordis 23 / preset-standard 24 顶层 id 与 shipped 一致；presetRefs pass |
+| **B3 Client** | **pass：22 个声明了 `dsh.client(web)` 的已安装包全部在模块表；entry 151 个；重复 0**（`clientGraphSource=ctx.clientModules.graph()`）。仍然只断言入表/重复/id，**真实渲染未验证**（人工清单见报告） |
+| B4 工具面 | 当前 agent 可见工具 **253** 个（`Tool.listTools(agent)`，agent-scoped）；5 个关键工具全在：pwsh/win_bash/cordis_inspect/team_status/context_measure；旧名残留 0；AGENTS 点名 2 个在；heavy 盲区 44 个（只提示） |
+| B5 路由 | **5 个**路由（含本插件 `/compat-doctor/api` + 4 个已有插件路由）无 cookie 全部 **401**；对照未知路径 **404**；15 份 README 无过时口径 |
+| 其余 | A5 离线 skip（如需候选：`compat_check {online:true}`）；B6 unknown；B7 静态线索仍 72 处；4 条 warn 与快照轮相同（见下） |
+
+> live 复验过程中修掉了真实 Host 进程才暴露的缺陷（profile 定位、unscoped 工具表假阴性、checkLock 早期返回形状、陈旧错误文件清理等），详情见 §9.2 与 DESIGN.md §9。
+
+### 5.2 首轮只读快照（历史；2026-12-29 14:18 +08）
+
+采集方式：真实运行中的 `desktop` profile（runtime 0.3.0-rc.5）→ 本会话只读 agent 工具取 live 行/Config 目录/工具表 → 文件读取真实 profile；`online:true` 只读查询了 npm metadata；路由探测为对 `http://127.0.0.1:54990` 的无凭据 GET。**全程未写真实 profile、未安装/升级/豁免。** 此轮未装插件，故 B3 为 unknown（见下）；后续 live 轮已补齐。
+
+**总判定：warn（pass 17 / warn 4 / fail 0 / skip 0 / unknown 2）**
+
+| 维度 | 实测结果 |
+|---|---|
+| 运行时 | `0.3.0-rc.5`（Node 24.22.3；DSH_HOME `I:\agent\.dsh`；profile `desktop`） |
+| 行状态 | 总 **322** 行：enabled **292** 行且 **292 全 active**；未启用 **30** 行（多为 agent preset 模板内的工具行，属正常，不是失败；见下方“与维护记录的差异”） |
+| bundle | 38 个已选（12 install-provided / 13 link / 10 registry / 3 git），与 dependencies / 实际安装一一对应 |
+| 核心 pin | 4 个 `@deepseek-ai/*` override 全 == `0.3.0-rc.5` ✅ |
+| profile 副本 | profile `node_modules` 内没有独立 `@deepseek-ai/dsh*` 副本（由运行时自带） |
+| lock | 23 个 registry/link 依赖 lock 解析版本与声明一致；无豁免记录 |
+| 版本声明 | 38 个已安装 bundle：22 接受（14 engines + 8 peer）、0 拒绝、16 无门禁（其中 **9 个官方 install-provided 不计告警** + **7 个非官方包无门禁** → 见下） |
+| B1 patch | 顶层 **17/17** 覆盖 id 全部命中 live patchId 且 moduleName 一致，**生效 17/17**，stale 0 ✅（`dsh-win-bash` 已是 `web-ui-win-bash`；旧 `web-ui-remote-web-ui` 已是 `web-ui-remote-bridge`） |
+| B1 presetRefs | preset-cordis / preset-standard 内嵌行无重复 id、moduleName 全部可解析 ✅ |
+| B2 preset | `preset-cordis`（23 顶层 id）与 `preset-standard`（24 顶层 id）与 shipped preset **完全一致** ✅ |
+| B4 工具面 | 共 **250** 个工具；`pwsh`/`win_bash`/`cordis_inspect`/`team_status`/`context_measure` 全在；旧名 `cordis_inspect_query` 不存在 ✅；AGENTS.md 点名的 `ollama_ask`/`ollama_batch` 都在 ✅ |
+| B5 路由 | 无 cookie：`/context-layers/api`、`/prompt-studio/api`、`/chat-export/api`、`/preset-switch/api` **全部 401**；对照未知路径 **404** ✅；15 份 README 无“无需鉴权”过时口径 ✅ |
+| A5 候选 | 查询 10 个 registry 依赖：**7 个有更新版本**；`@linxin666/dsh-web-all` latest 0.4.41 不接受 0.3.0-rc.5（接受当前运行时的最高候选 **0.4.37**）；其余 6 个 latest 均声明接受当前运行时。**仅为建议，未安装任何更新** |
+
+**warn 4 条（非阻断但需知悉）**
+
+1. **A4.declarations — 7 个已安装 bundle 没有任何 `@deepseek-ai/dsh*` 版本门禁**（无 `engines.dsh` 也无相关 peer）：`@local/dsh-expert-consult`、`@local/windows-desktop-consent`（link）；`dsh-plugin-mail-triage`、`dsh-plugin-ollama-bridge`、`dsh-preset-switcher`（git）；`dsh-disk-cleaner`、`dsh-windows-mcp`（registry）。它们运行时升级不会收到版本门拒绝，属隐性风险 —— 建议实测后在各自 package.json 补 `engines.dsh`，本插件不代改。
+2. **A3.gitPins — 3 个 git 依赖声明为浮动引用**（`github:wth373737/dsh-plugin-mail-triage`、`github:wth373737/dsh-plugin-ollama-bridge`、`github:neutronslime/dsh-preset-switcher-fork` 均未带 `#<40位 commit>`）；lock 已把当前安装钉在具体 sha（ffcae48b… / f885e024… / e59c8f5e…），但 0.4 官方 updater 只更新固定 commit 的 git bundle —— 想要可更新/可复现，应改成 `github:owner/repo#<commit>`（建议，不改）。
+3. **B4.heavyGuard — resource-guard heavy 列表有已知盲区**：源码解析出 `SHELL_TOOLS=[pwsh,win_bash,terminal_send,terminal_open]`、`FANOUT_TOOLS=[workflow,subagent,subagent_fork]`、前缀 `ollama_`、`video_local_`；实际命中 17 个工具；未覆盖的 `task_board_*` / `team_*` 间接触发/唤醒类工具 **44 个** —— 只提示，不代改 config.tools / heavy 列表。
+4. **B7.upgradeReadiness — 0.4 静态就绪**：自有 13 个 link 插件 48 个源码文件 + profile 配置共命中 7 个变更面 **72 处**：`ctx.on/once`(16)、workflow/Ralph(8)、preset 工具注册表(7)、workspace/schedule 存储 v3(2)、workspace files/controller(4)、compaction/辅助模型(26)、React 19(9)。**纯文本线索，需人工复核，不代表确定破坏**；0.4 未安装、不催升级。
+
+**unknown 2 条（快照轮 14:18 的状态；live 轮 14:38 已把 B3 补齐为 pass，见 §5.1）**
+
+- **B3.clientModules**：快照模式下拿不到 `clientModules.graph()`（只有装进运行进程的插件才能调）。live 轮已实测通过：22 个声明 web client 的已安装包全部入表（151 entry、重复 0）；渲染仍靠人工验收清单。
+- **B6.storage**：列出了 7 个数据域（`cua_permissions_*.json`、`session_auto_resume.json`、`workspace.json`（`unit.version=2`, tables[workspaces]）、`remote_config`、`session_projcache` 及 2 个 workspace 备份）；0.4 v3 迁移影响需在目标版本探针实测（live 轮仍 unknown）。
+
+### 与既有维护记录的差异（如实报告，不改数据迎合）
+
+- 记录说「322 行 enabled 均 active」：实测总 322 行，其中 **292 行 enabled 且全部 active**；另 **30 行 enabled=false**（agent preset 模板行，如 tool-bash/tool-pwsh/tool-subagent 等，由 preset 树持有，不是 loader 顶层启用项）。结论“enabled 全 active”仍成立，但“322 都是 enabled”不准确。
+- 记录说无 engines 声明的是 4 个（2 link + 2 github）：实测**还有 3 个第三方包**（`dsh-disk-cleaner`、`dsh-windows-mcp`、`dsh-preset-switcher`）也没有任何 `@deepseek-ai/dsh*` 门禁，共 **7 个**非官方包。另有 9 个官方 install-provided bundle 既无 engines 也无 `@deepseek-ai/dsh*` peer（其余 3 个 install-provided 有 peer 声明），属正常，已从告警中排除。
+- 记录里 preset-cordis/standard 的条数口径（34/35）与本次解析的顶层 id 数（23/24）不同：本次按 shipped preset 文件的**顶层** plugins 列表计数；两边顶层集合逐项相等 → pass。若把 group 内嵌套行也算上，数字会不同，不影响对齐结论。
+
+## 6. 隔离探针结果（摘要；详见 docs/PROBE-EVIDENCE.md）
+
+- 探针 `I:\agent\.dsh-probe-compat`，port 3095，runtime **0.3.0-rc.5**（Node 24.24.0 + npm 缓存包）；fresh `web` 模板 + 本插件 `link:` + 探针专用 driver。**真实 profile 未被探针触碰**（探针进程环境清空了继承的 `DSH_*` 变量）。
+- `pluginManager/listPlugins`（带 cookie RPC）：`include:compat-doctor` → `enabled:true, fiberPhase:"active", patchId:"compat-doctor"`；meta.title/description/icon 中英双语均被运行时读取（en: Plugin compatibility doctor / zh: 插件兼容体检器）。
+- 路由：无 cookie `GET /compat-doctor/api?mode=health` → **401**；未知路径 → **404**；带 cookie → **200** 插件 JSON；`?mode=check&format=full` → **200** 完整 live 报告；`?mode=report&format=markdown` → **200** Markdown。
+- 工具实际调用（探针专用 driver 通过 `ctx.tools.get(name)` 拿到注册定义并执行）：`compat_status` ok(1ms)、`compat_report(summary)` ok(1ms)、`compat_check` ok(≈1.45s)、`compat_report(history)` ok(14ms)。
+- 探针 live 报告：**pass 14 / warn 1 / fail 1 / skip 6 / unknown 1**。唯一 fail 是 `B4.tools` 缺 `pwsh/win_bash/cordis_inspect/team_status/context_measure` —— 这是**最小探针只有本插件**的预期结果（不是插件缺陷）；warn 是 fresh 探针 profile 没有核心 pin；unknown 是 B6 存储迁移未判定。探针证明的是「插件可加载 → 工具注册/可调用 → 路由 401/带 cookie 可达 → live 只读体检能跑完并落盘」。
+- 未在探针里做需要模型凭据的 agent 回合冒烟（**没有复制 `.credentials.yaml`**，没有消耗模型）；driver 是直接调用已注册工具的 execute，不经过 LLM。带 cookie 的路由验证用了探针自己的启动 token 会话（token/cookie 未写入任何证据文件，也未打印）。
+
+## 7. 测试
+
+```powershell
+# 用自带 Node 24（node --test 内置 runner）；scripts/run-tests.mjs 会定位 yaml 包
+& 'D:\DeepseekHarness\resources\runtime\primary-runtime\dependencies\node\bin\node.exe' scripts\run-tests.mjs
+# 或直接： node --test test/*.test.mjs   （需 COMPAT_DOCTOR_YAML_PATH 指向一份 yaml 包目录）
+```
+
+当前：**36 tests / 36 pass / 0 fail**（约 0.2s）。测试只读 fixture；不联网（registry 用注入 fake fetch）。包含上线后新增回归：lockfile 不可用不崩溃（checkLock 形状）、unscoped root 工具表缺关键工具只 unknown、没有读到清单/workspace/manifest 时不得报 pass。
+
+## 8. 已知限制与未做（诚实清单）
+
+- **带 cookie 的路由探测不在插件内做**：插件不读浏览器 cookie；报告里 withCookie=not-run；探针脚本独立验证过带 cookie→200 插件 JSON。真实 profile 的带 cookie 复验需要另用带会话的方式（本轮未做）。
+- **B3 渲染/交互未自动验证**：live 已自动断言入表/重复/id 通过（22 包/151 entry），但真实渲染、点击、截图仍需人工/后续 M2；人眼清单见报告 `clientChecks.manualChecklist`。
+- **B6 0.4 存储迁移未自动判**（unknown）；**B7 只做静态文本提示**，不是 0.4 可运行证明。
+- **快照模式 vs live 模式**：`source: real-profile-snapshot`（离线快照）不含 clientGraph；`source: live`（装入进程后由工具/路由触发）才采集 `clientModules.graph()` 等进程内数据。两种模式在报告里写明；缺项标 unknown/skip。
+- **A5** 只查 npm metadata；不调用 0.4 的官方 `listVersions`（适配层留待 0.4 实测后）。
+- **heavyGuard** 静态解析 resource-guard 源码：若其实现改写解析失败 → unknown（不猜）；config.tools 的额外 forced-heavy 未读取。
+- **没有 client UI 面板**（v0.1 可选未做）；`compat_status` 依赖已有报告（无报告时返回 hasReport:false，不自动跑重活）。
+- **on-activate 自动体检**（`runOnActivate:true`）发生在无 agent 的激活时刻，只能拿 `ctx.tools.getAll()`（unscoped root，实测 248 个工具，不含 agent 作用域注册的 pwsh/cordis_inspect）；此时 B4 缺失只标 **unknown（未确认）** 且不触发 needsRestart，权威结果请看带 agent 的 `compat_check`（253 个工具）。live 最新报告（14:38）来自 `tool:compat_check`，是 agent-scoped 权威版。
+
+## 9. v0.2 计划（本轮不做）
+
+1. 安全修复闭环（仅 `link:`/`file:` 的 engines.dsh 或用户确认的 patch id 改名）：`preview → user confirm → backup(时间戳目录) → atomic write → verify → journal(前后 hash、操作人、时间、验证结果、needsRestart) → rollback`；必须在 profile 副本上证明可回滚。
+2. 升级影响面映射升级为官方指南条目级（含条目原文/链接）与 0.4 就绪评分；0.4 探针彩排。
+3. 接入官方 `pluginManager.listVersions`（0.4 可用时）；可选做只读 client UI 摘要面板。
+4. 探针自动化脚本化（现有手工命令 → 一键 `scripts/probe-up.ps1`）。
+
+## 9.1 公开 GitHub 仓库说明
+
+本目录同时是公开仓库 `wth373737/dsh-plugin-compat-doctor` 的工作树。仓库**有意不提交**：
+
+- `snapshots/`（真实运行环境的只读观测快照）、`docs/real-profile-report.json|md`（真实 profile 完整报告，含本机已装插件清单与路径）；
+- `docs/probe-evidence/`（探针原始证据，体积大且含本机路径）、`docs/INSTALL-JOURNAL.md`（真实 profile 安装前后差异/哈希）。
+
+这些属于**本机运行产物**，保存在 `$DSH_HOME/dsh-plugin-compat-doctor/` 与本工作目录供审计；仓库保留源码、测试、fixtures、README、设计文档、探针方法说明与可复现脚本。公开仓库内容已做凭据扫描（无 token/cookie/私钥）。
+
+## 9.2 v0.1 上线后真实 Host 环境修复记录（2026-12-29）
+
+安装进真实运行的 DSH 后，真实 Host 进程暴露了若干离线/探针/模拟无法触发的缺陷，均已修复并加回归测试（36/36 pass）：
+
+1. **`runOnActivate` live 体检崩溃 `Cannot read properties of undefined (reading 'status')`** — `checkLock()` 当 `lock` 不可用（真实进程里 profileDir 未定位 → lock 读不到）时早期 `return makeCheck(...)`，而正常返回 `{lockCheck, gitCheck, data}`；`report.js` push 了 `lockOut.lockCheck/lockOut.gitCheck` → checks 数组混入 undefined。修复：checkLock 所有分支同形；`report.js` 增加装配护栏（非法 check 隔离为 `internal.checksShape` warn，绝不整体崩）；新增回归测试。
+2. **真实 Host 进程没有 `DSH_PROFILE_DIR`/`DSH_PROFILE` 环境变量**（只有 `DSH_HOME`）：文件类检查全空转/误报。修复：`detectProfileDirFromCtx(ctx)` 优先 `configEditor.documentPath`（`<profile>/cordis.patch.yml`，官方 ConfigEditor getter），再 `profileContext.patchPath` / `profileContext.dir`；检测到的 profileDir/profileName 作为 envOverrides 传入；webUrl 用 `webServer.getOrigin()` 补齐。实测修复后 `profileDir=I:\agent\.dsh\profiles\desktop`，39 bundle / 24 lock / B1-B5 全恢复。
+3. **工具面 scope 假阴性**：无 agent 的 on-activate 自动体检只能用 `ctx.tools.getAll()`（unscoped root，248 个，缺 agent 作用域里的 pwsh/cordis_inspect）→ 之前误报 fail。修复：`live.js` 标 `toolsScoped`；unscoped 视图缺关键工具只标 **unknown（未确认）**、不计 fail、不触发 needsRestart；带 agent 的 `compat_check` 用 `cordisInspect Tool.listTools(agent)`（253 个）才是权威结论。
+4. **“没读到 ≠ pass”加固**：A1 缺 profileDir→unknown；declarations installed=0→unknown；client installed=0→unknown；corePins/overrides workspace=null→unknown；profileCopies known=false→unknown；bundleDeps manifest=null→unknown。
+5. **陈旧错误文件**：doCheck 成功时同时删除 `last-error.txt` / `last-activate-error.txt`；失败时把完整 stack 写到自己的数据目录（`last-error.txt`），不写 profile、不含凭据（这就是定位上述缺陷的手段）。
+6. **`compat_check` 的 `probeRoutes:false` 透传**修复；`filesSummary.yamlFrom` 暴露 yaml 解析来源便于排障。
+
+## 10. 目录结构
+
+```
+dsh-plugin-compat-doctor/
+  package.json  cordis.patch.yml  index.js  icon.svg  locale/{zh,en}.json
+  compat/smoke.json            冒烟 manifest 约定
+  lib/
+    semver.js  yaml-doc.js  similarity.js  check.js  collect.js  live.js
+    registry.js  report.js  run.js  store.js
+    checks/ declarations.js versions.js patch-lint.js preset-drift.js
+            client.js tools.js routes.js readiness.js
+  scripts/ run-tests.mjs  check-offline.mjs  extract-snapshot-from-session.mjs  probe-verify.mjs
+  test/     *.test.mjs  probe-driver/（仅探针用）
+  fixtures/ patch-history-old.yml  live-configs.json  live-rows.json  stale-auth-doc.md  official-presets/
+  snapshots/real-profile-2026-12-29.json   真实运行快照（只读采集）
+  docs/     DESIGN.md  PROBE-EVIDENCE.md  real-profile-report.md/.json  probe-evidence/
+  README.md
+```
+
+## 11. 安全声明
+
+- 只读：不写真实 profile、不改 `node_modules`、不安装/升级/卸载/禁用、不授予/撤销豁免、不自动改 patch/preset。
+- 不读凭据：不打开 `.credentials.yaml`、cookie 文件、token；路由探测不带凭据；探针未复制凭据。
+- 报告仅写入 `$DSH_HOME/dsh-plugin-compat-doctor/`（自己的数据目录）与探针自己的 home；探针证据文件在 `docs/probe-evidence/`，不含 token/cookie。
+- 插件运行时只使用 DSH 公开服务面（`ctx.get(...)` 可选探测 + `ctx.tools.register` + `ctx.webServer.register`）；无额外 npm 依赖、无网络请求（除用户显式 `online:true` 的 registry 只读查询与用户本机 localhost 路由探测）。

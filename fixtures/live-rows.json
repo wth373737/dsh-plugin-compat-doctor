@@ -1,0 +1,6 @@
+[
+  { "entryId": "include:ui-chat", "moduleName": "@deepseek-ai/dsh-client-ui-chat", "enabled": true, "fiberPhase": "active", "patchId": "ui-chat" },
+  { "entryId": "include:web-ui-win-bash", "moduleName": "@linxin666/dsh-win-bash", "enabled": true, "fiberPhase": "active", "patchId": "web-ui-win-bash" },
+  { "entryId": "include:web-ui-remote-bridge", "moduleName": "@linxin666/dsh-remote-bridge", "enabled": true, "fiberPhase": "active", "patchId": "web-ui-remote-bridge" },
+  { "entryId": "include:preset-cordis", "moduleName": "@deepseek-ai/dsh-agent-preset", "enabled": true, "fiberPhase": "active", "patchId": "preset-cordis" }
+]

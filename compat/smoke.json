@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "plugin": "@local/dsh-plugin-compat-doctor",
+  "version": "0.1.0",
+  "tools": [
+    { "name": "compat_status", "kind": "read-only", "minimumSmoke": "args {}，返回业务 JSON（hasReport 字段）即可算通" },
+    { "name": "compat_check", "kind": "read-only", "minimumSmoke": "args {probeRoutes:false}，返回 status/counts/blockers 摘要" },
+    { "name": "compat_report", "kind": "read-only", "minimumSmoke": "args {format:'summary'}，返回最近报告摘要" }
+  ],
+  "routes": [
+    { "path": "/compat-doctor/api", "method": "GET", "note": "0.3+ 受浏览器信任栅栏保护：无 cookie → 401；带 cookie → 本插件 JSON（?mode=health|status|check|report|history）。只读，非 GET → 405。" }
+  ],
+  "rows": [
+    { "patchId": "compat-doctor", "moduleName": "@local/dsh-plugin-compat-doctor" }
+  ],
+  "presets": [],
+  "smoke": [
+    { "tool": "compat_status", "args": {}, "expect": "业务 JSON，含 hasReport", "safe": true, "needsModel": false },
+    { "tool": "compat_check", "args": {}, "expect": "只读体检摘要 status/counts", "safe": true, "needsModel": false },
+    { "tool": "compat_report", "args": { "format": "summary" }, "expect": "最近报告摘要", "safe": true, "needsModel": false }
+  ],
+  "requires": {
+    "services": ["tools", "cordisInspect", "pluginManager", "webServer", "clientModules"],
+    "external": []
+  },
+  "heavy": false
+}

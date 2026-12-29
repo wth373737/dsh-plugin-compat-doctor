@@ -1,0 +1,21 @@
+# dependencies / caches
+node_modules/
+.pnpm-store/
+
+# local runtime artefacts (contain machine-specific inventories & large snapshots; kept locally only)
+snapshots/
+docs/probe-evidence/
+docs/real-profile-report.json
+docs/real-profile-report.md
+docs/INSTALL-JOURNAL.md
+docs/install-diff.txt
+
+# scratch / logs / backups
+.ref/
+*.log
+*.tmp
+*.bak
+backup/
+journal/
+.DS_Store
+Thumbs.db

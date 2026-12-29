@@ -1,0 +1,26 @@
+# 历史版本 fixture（0.2.x 风格、2026-12-26 维护前的故障面）
+# 用途：让 patch id linter 能抓出「行 id 漂移 / 旧包名 / preset 漂移」。
+- id: ui-chat
+  name: "@deepseek-ai/dsh-client-ui-chat"
+  config:
+    transcriptView: detailed
+- id: dsh-win-bash
+  name: '@linxin666/dsh-win-bash'
+  config:
+    replacePwsh: false
+- id: web-ui-remote-web-ui
+  name: '@linxin666/dsh-remote-web-ui'
+  config:
+    lanBind: true
+- id: preset-cordis
+  name: "@deepseek-ai/dsh-agent-preset"
+  config:
+    id: cordis
+    order: 4
+    plugins:
+      - id: persona
+        name: "@deepseek-ai/dsh-persona"
+      - id: tool-office
+        name: "@deepseek-ai/dsh-tool-office"
+      - id: tool-document
+        name: "@deepseek-ai/dsh-tool-document"

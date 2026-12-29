@@ -1,0 +1,4 @@
+# Probe-only driver row (installed only into the isolated probe profile).
+- insert:
+    - id: compat-probe-driver
+      name: '@local/compat-probe-driver'

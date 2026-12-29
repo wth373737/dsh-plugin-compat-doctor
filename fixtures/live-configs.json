@@ -1,0 +1,8 @@
+{
+  "entries": [
+    { "id": "include:ui-chat", "patchId": "ui-chat", "name": "@deepseek-ai/dsh-client-ui-chat", "status": "schema" },
+    { "id": "include:web-ui-win-bash", "patchId": "web-ui-win-bash", "name": "@linxin666/dsh-win-bash", "status": "schema" },
+    { "id": "include:web-ui-remote-bridge", "patchId": "web-ui-remote-bridge", "name": "@linxin666/dsh-remote-bridge", "status": "absent" },
+    { "id": "include:preset-cordis", "patchId": "preset-cordis", "name": "@deepseek-ai/dsh-agent-preset", "status": "schema" }
+  ]
+}

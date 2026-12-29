@@ -1,0 +1,41 @@
+{
+  "name": "@local/dsh-plugin-compat-doctor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "只读兼容体检器：检查 DSH 插件版本声明、patch id 漂移、preset 漂移、Client 入表、工具面、路由 401 语义与 0.4 静态就绪度，输出带证据的中文报告。",
+  "engines": {
+    "dsh": ">=0.3.0-rc.5 <0.4.0-0"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "cordis.patch.yml",
+    "compat",
+    "locale/*.json",
+    "docs",
+    "README.md",
+    "icon.svg",
+    "scripts"
+  ],
+  "scripts": {
+    "test": "node scripts/run-tests.mjs"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "compat",
+    "diagnostics",
+    "read-only"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

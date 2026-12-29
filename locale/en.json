@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Plugin compatibility doctor",
+    "description": "Read-only diagnostics for DSH plugins: version declarations, patch id drift, preset drift, tools, routes and upgrade readiness. Produces evidence-backed reports; never edits the profile, installs, or grants exemptions."
+  }
+}

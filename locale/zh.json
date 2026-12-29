@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "插件兼容体检器",
+    "description": "只读诊断 DSH 插件的版本声明、patch id 漂移、preset 漂移、工具面/路由与升级就绪度；输出带证据的中文报告，不修改 profile、不安装或豁免。"
+  }
+}

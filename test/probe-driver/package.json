@@ -1,0 +1,10 @@
+{
+  "name": "@local/compat-probe-driver",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Probe-only driver: invokes the registered compat-doctor tools inside an isolated probe DSH and writes the results. Not part of the shipped plugin.",
+  "exports": { ".": "./index.js" },
+  "engines": { "dsh": ">=0.3.0-rc.5 <0.4.0-0" },
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}

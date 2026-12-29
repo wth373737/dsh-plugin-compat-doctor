@@ -1,0 +1,16 @@
+# dsh-plugin-compat-doctor — 只读兼容体检器。
+# 只挂一行 Host 插件；无 client 半边（v0.1 不做面板）。
+# 所有检查只读；报告写入 $DSH_HOME/dsh-plugin-compat-doctor/（本插件自己的数据目录）。
+- insert:
+    - id: compat-doctor
+      name: '@local/dsh-plugin-compat-doctor'
+      config:
+        # 报告写入自己的数据目录（默认 $DSH_HOME/dsh-plugin-compat-doctor）；可显式改 reportDir。
+        persist: true
+        # 无凭据 GET 探测已知插件路由：0.3+ 期望 401，对照未知路径期望 404。
+        routeProbe: true
+        # registry 更新候选默认离线；需要时在 compat_check 里传 online:true。
+        online: false
+        # 安装/激活后在真实进程内自动跑一次只读 live 体检（拿到 clientModules.graph 等进程内数据），
+        # 报告只写入 $DSH_HOME/dsh-plugin-compat-doctor/。也可用 compat_check 手动触发。
+        runOnActivate: true
