@@ -98,3 +98,41 @@
 5. 当前 PoC 只自动化 prompt-studio；context-layers 等场景仍按 §4 runbook 由 agent 用真实 GUI 操作（后续可照此模式扩场景）。
 
 **历史注释**：§3.1 手动首跑截图显示「工具 247」是加入 `compat_m2_run` 之前的基线；加入该工具后 standard 可见工具数漂移为 248（不是故障）。
+
+## 7. 第二批只读真实场景（7 个，全部 PASS；2026-12-29 07:10–07:14Z）
+
+全部走真实 DSH 已认证 Web GUI（真实浏览器插件；同一桌面 DSH 实例）：真实导航/点击、`browser_screenshot` 带 `clip` 直接截取裁剪区域、无 mock。证据均为本地 `docs/m2-evidence/<slug>/`（gitignored）；`scripts/verify-m2-evidence.mjs` → **10 manifest(s); all verified**（含手动 prompt-studio/context-layers、自动 PoC prompt-studio、本批 7 个）。本批全部只读，未点保存/发送/删除/TTS/模型调用。
+
+| # | 插件（版本） | 场景/入口 | 断言 | 关键 UI 文字（实测） | 证据（本地） |
+|---|---|---|---|---|---|
+| 3 | `dsh-engineering-team` 0.3.0 | 设置 → **编制系统**（运行参数页） | **6/6**（5 UI + 1 team_status 业务交叉） | 同时运行的会话上限 3；审计默认条数 60；直交配额 leader 空 / 测试部门 leader 8 / 测试执行者 6 / 部门 leader 4 / 执行者 3；轮换阈值 执行者 20 / 部门 leader 60 / leader 200；自动轮换 ☐；基线分支 main；worktree 目录 `.worktrees`；分支前缀 `feat/`；合并执行 plugin。team_status 只读：总指挥 layer1 → 执行部(layer2, running) + 测试部(layer2, 未运行) | `dsh-engineering-team/01-settings-company.png`（824×752，51,635B，`c3212ff6…`）+ manifest |
+| 4 | `dsh-plugin-cookie-whitelist` 1.1.1 | 设置 → **Cookie 白名单** | **5/5** | 标题+内存 Cookie 说明；胶囊「扩展已连接 / 接收器:47821 / 内存 Cookie 0 / 待批准 0」；授权请求（目前无待批准）；域名白名单含 1 个域名（0 条 Cookie）；浏览器扩展：接收地址 `http://127.0.0.1:47821`、配对令牌**圆点掩码**、最近心跳 刚刚·Edge v1.0.0、扩展路径。未点显示/复制令牌/加入/移除 | `dsh-plugin-cookie-whitelist/01-settings-cookie-whitelist.png`（824×752，73,928B，`cd7224a3…`）+ manifest |
+| 5 | `dsh-plugin-chat-export` 0.2.0 | 设置 → **群聊导出** | **6/6**（含统计↔区块一致性业务断言） | 状态行「凭据：已配置 · 导出：I:/agent/.dsh/plugin-data/chat-export/export · 允许 6 / 拒绝 0 / 待批准 0」；导出根目录输入框+保存目录/刷新；WhatsApp 导入（说明、收件箱目录、保存目录、扫描并导入）；待批准(0) 空态；白名单(6) 6 行每行 改为拒绝/移出名单。未点保存/刷新/导入/名单按钮 | `dsh-plugin-chat-export/01-settings-chat-export.png`（824×752，76,493B，`2839c58c…`）+ manifest |
+| 6 | `dsh-plugin-resource-guard` 0.6.1 | 设置 → **资源门禁** | **5/5** | 本机实时预算（截图时刻）提交内存 37.5/66.9 GB、显存 6.5/24 GB、可用物理内存 44.6 GB、安全并发 3×4.5 GB、CPU 24 threads；硬件推导建议 生成于 2026-12-28T23:32:00.900Z + recommendation.md + 填入推荐值；总开关 ☑、超预算动作 ask、检查范围 heavy；询问线 0.8、拒绝线 0.94（建议 0.78）。本任务多次真实调用收到该插件预算提示（运行中佐证） | `resource-guard/01-settings-resource-guard.png`（824×752，72,059B，`071cd677…`）+ manifest |
+| 7 | `@local/dsh-expert-consult` 0.1.1 | 设置 → **专家咨询**（滚动到「资源与卸载/推理参数」，避开顶部个人化系统提示词） | **5/5** | 重型工具前自动让位 ☑；启动所需空闲显存 17 GB；空闲保留时长 60 秒；显卡总显存 24 GB；显存采样间隔 5 秒；上下文长度 40960；单次输出上限(含思考) 8192；采样温度 0.7；提问字数上限 500。**隐私**：打开面板时顶部 textarea 含个人化系统提示词；截图前先向下滚 650px，只截数值参数区，提示词不进证据/manifest | `expert-consult/01-settings-expert-consult-resources.png`（824×752，90,007B，`27bdbc96…`）+ manifest |
+| 8 | `dsh-chat-lite` 0.11.3 | 侧栏 → **闲聊**（会话列表页只读） | **5/5** | 主区标题 闲聊；＋ 新建；Tabs 会话(选中)/历史；卡片 闲聊会话 + 目录 `I:/agent/chat`；首屏 ≥10 条历史会话（标题+日期 2026/12/16…+ 打开 按钮）；此列表页无聊天输入框/发送按钮。**未点新建/打开/历史，未发消息**。截图中专家咨询浮动条/桌面宠物/气泡为其他插件浮层局部遮挡 | `dsh-chat-lite/01-chat-lite-list.png`（1000×800，117,381B，`ef6e42a7…`）+ manifest |
+| 9 | `dsh-plugin-explainer` 0.1.0 | 真实历史会话 4aed… → 展开右侧栏 → **讲解器** tab（`sidebar.right.pane.tab` 入口） | **6/6** | 右侧栏 tab「讲解器 × +」；焦点条「第 63 回合 · 8280-8285 · 13:13」；提示「它会读当前会话的完整日志（含工具调用与结果），回答只留在这里，不进主工作流。」；输入框占位「问这段在做什么、为什么这么做…」为空；底栏 deepseek-flash / A- A+ / 语音·设置图标 / `001·整段`。**未提问、未朗读、未调用模型/语音**；只验证入口/焦点/输入区/底栏渲染 | `dsh-plugin-explainer/01-right-sidebar-explainer.png`（590×800，101,948B，`d99035c4…`）+ manifest |
+
+**本批限制（逐项已写入各 manifest.limitations）**
+- 全部只读：未保存/发消息/新建/删除/导入/导出/TTS/模型回合；无账号余额/凭据进证据；截图为本地 gitignored，未推送公开库。
+- 画面叠加：桌面宠物、专家咨询浮动条、输入气泡等为其他已装插件浮层，局部遮挡若干行/图标，关键 UI 文字与断言可辨；已在各自 manifest 说明。
+- `dsh-engineering-team` 截的是设置里的编制系统参数页；会话内动态「组织」浮层未截，职位/层级用 `team_status` 只读返回交叉核对。
+- `expert-consult` 为隐私避开顶部系统提示词文本，只截数值参数区；`chat-lite` 只读列表未打开具体会话正文；`explainer` 未触发讲解生成。
+- 本批 7 个为 **agent 通过真实 Web GUI 手动驱动**（runbook 可重复）；仅 prompt-studio 已由 `compat_m2_run` 自动化 PoC 验证（§6）。自动扩到其余场景待后续迭代。
+
+## 8. 待用户授权清单（未执行；写操作 / 外部副作用 / 模型回合）
+
+以下均为**本轮未做**；需要用户明确授权（及适用时的预算/范围）后再执行：
+
+1. **prompt-studio 编辑闭环**：修改某模式 persona 前缀 → 保存 → 验证仅新会话生效 → 还原为当前生效值（会改真实配置，`savePersona`/configEditor）。
+2. **chat-lite**：新建会话/发送一条测试消息/删除/归档；或打开历史会话读取正文（涉及真实聊天数据与可能模型调用）。
+3. **context-layers**：点「设置」保存摘要配置、`补写可见段`（会排队模型摘要、消耗本地/外部模型/写索引）、`刷新` 若触发重算；以及小窗口真实模型回合。
+4. **explainer**：输入问题让讲解器回答（会读当前会话完整日志并发给模型）、朗读/TTS、修改讲解器提示词/语音设置（保存并生效/重载）。
+5. **engineering-team**：保存任何配额/轮换/git 设置（会改真实编制行为）、创建/派发真实团队任务或开启编制开关。
+6. **expert-consult**：修改/保存运行参数并热重载、启动本地 27B 专家模型咨询（GPU 显存/本地模型高资源，可能触发 resource-guard 询问）、清除/切换模型路径/LoRA。
+7. **cookie-whitelist**：加入/移除白名单域名、显示/复制配对令牌或接收地址、重启接收器/扩展、让 Agent 读取真实带 Cookie 的授权站点内容。
+8. **chat-export**：扫描并导入 WhatsApp 归档（读真实聊天内容）、修改导出根目录/收件箱目录、改为拒绝/移出名单、执行导出/发送到磁盘/目标目录。
+9. **resource-guard**：填入推荐值、切换总开关/超预算动作/检查范围、改阈值并保存（会改变工具调用审批策略）。
+10. **其他插件**：mail-triage（真实邮箱读取/移动/删除）、ollama-bridge（本地模型调用）、disk-cleaner（清理）、windows-mcp（真实桌面键鼠/窗口操作）、preset-switcher（切预设）、video-localmodel（视频/模型计算）、windows-desktop-consent 等——均未在本轮执行；按只读面板或明确授权后另行安排。
+11. **跨插件写/模型回路**：新建测试会话跑真实模型回合（会消耗配额、产生真实会话数据）验证 context-layers/explainer 等生成链路——待授权与预算确认。
+12. **桌面原生窗口 CUA 截图**：待用户重新响应应用授权后补拍（不替换现有 Web GUI 证据）。
