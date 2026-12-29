@@ -1,0 +1,250 @@
+[
+  {
+    "entryId": "include:tool-plugin-manager",
+    "moduleName": "@deepseek-ai/dsh-plugin-manager/tools",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-plugin-manager",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:session-title-llm",
+    "moduleName": "@deepseek-ai/dsh-session-title-first-prompt-llm",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "session-title-llm",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:bash-sandbox",
+    "moduleName": "@deepseek-ai/dsh-bash-sandbox",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "bash-sandbox",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:tool-bash",
+    "moduleName": "@deepseek-ai/dsh-tool-bash",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-bash",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:tool-pwsh",
+    "moduleName": "@deepseek-ai/dsh-tool-pwsh",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-pwsh",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:tool-jobs",
+    "moduleName": "@deepseek-ai/dsh-tool-jobs",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-jobs",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:fs-observation-policy",
+    "moduleName": "@deepseek-ai/dsh-fs-observation-policy",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "fs-observation-policy",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:tool-fs",
+    "moduleName": "@deepseek-ai/dsh-tool-fs",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-fs",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:tool-fs-search",
+    "moduleName": "@deepseek-ai/dsh-tool-fs-search",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-fs-search",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:agent-instructions",
+    "moduleName": "@deepseek-ai/dsh-agent-instructions",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "agent-instructions",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:skill-filesystem",
+    "moduleName": "@deepseek-ai/dsh-skill-filesystem",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "skill-filesystem",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:tool-skill",
+    "moduleName": "@deepseek-ai/dsh-tool-skill",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-skill",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:command-goal",
+    "moduleName": "@deepseek-ai/dsh-command-goal",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "command-goal",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:plan-mode",
+    "moduleName": "@deepseek-ai/dsh-plan-mode",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "plan-mode",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:compaction-basic",
+    "moduleName": "@deepseek-ai/dsh-compaction-basic",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "compaction-basic",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:command-compact",
+    "moduleName": "@deepseek-ai/dsh-command-compact",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "command-compact",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:tool-subagent-control",
+    "moduleName": "@deepseek-ai/dsh-tool-subagent-control",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-subagent-control",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:tool-subagent",
+    "moduleName": "@deepseek-ai/dsh-tool-subagent",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-subagent",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:tool-subagent-fork",
+    "moduleName": "@deepseek-ai/dsh-tool-subagent",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-subagent-fork",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:tool-result-pruner",
+    "moduleName": "@deepseek-ai/dsh-compaction-tool-result-pruner",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-result-pruner",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:tool-todo",
+    "moduleName": "@deepseek-ai/dsh-tool-todo",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-todo",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:tool-goal",
+    "moduleName": "@deepseek-ai/dsh-tool-goal",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-goal",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:tool-web",
+    "moduleName": "@deepseek-ai/dsh-tool-web",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-web",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:tool-registry-ptc",
+    "moduleName": "@deepseek-ai/dsh-tool-registry-ptc",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-registry-ptc",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:tool-session-control",
+    "moduleName": "@deepseek-ai/dsh-tool-session-control",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "tool-session-control",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:workspace-dependencies",
+    "moduleName": "@deepseek-ai/dsh-tool-workspace-dependencies",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "workspace-dependencies",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:ui-sidebar-browser",
+    "moduleName": "@deepseek-ai/dsh-client-ui-sidebar-browser",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "ui-sidebar-browser",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:web-ui-ssh",
+    "moduleName": "@linxin666/dsh-ssh",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "web-ui-ssh",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:web-ui-skill-explorer",
+    "moduleName": "@linxin666/dsh-client-ui-skill-explorer",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "web-ui-skill-explorer",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:windows-mcp-bridge",
+    "moduleName": "@deepseek-ai/dsh-mcp-client",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "windows-mcp-bridge",
+    "readOnlyReason": null
+  },
+  {
+    "entryId": "include:cua-macos",
+    "moduleName": "@deepseek-ai/dsh-cua-macos",
+    "enabled": false,
+    "fiberPhase": null,
+    "patchId": "cua-macos",
+    "readOnlyReason": null
+  }
+]

@@ -1,0 +1,29 @@
+{
+  "stoppedAt": "2026-12-29T15:10:31.374Z",
+  "method": "job_kill (pwsh-f9834078b3d841c0) then verified",
+  "processes": {
+    "nodeDshPid": 40112,
+    "npxWrapperPid": 40512,
+    "parentShellPid": 26764
+  },
+  "beforeStop": {
+    "listening127": 3096,
+    "listPluginsRows": 304,
+    "active": 273,
+    "disabled": 31
+  },
+  "afterStop": {
+    "port3096Listening": false,
+    "port3097Listening": false,
+    "nodeProcessesRemaining": 0,
+    "pidsAlive": []
+  },
+  "jobStatus": "killed before exit; T1 baseline complete; stop target as coordinated for T2 window",
+  "homeRetained": true,
+  "rawLogsRetained": [
+    "I:/agent/.dsh-probes/compat-0.4.0-rc.1/work/web.stdout.log",
+    "I:/agent/.dsh-probes/compat-0.4.0-rc.1/work/install.log",
+    "I:/agent/.dsh-probes/compat-0.4.0-rc.1/work/install2.log"
+  ],
+  "note": "原始 web.stdout.log 含一次性 token URL，保留在探针 home 供审计，不入库/不贴报告；未复制任何凭据到探针。"
+}
