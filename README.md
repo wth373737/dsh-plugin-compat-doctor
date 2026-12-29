@@ -46,17 +46,25 @@ CLI 会把它加入 `dependencies` 与 `dsh.profile.bundles`。方式二：在 P
 | `compat_check` | 跑一次完整只读体检；返回摘要 + 写入自己的报告目录。参数 `{online?: boolean, probeRoutes?: boolean}`（默认离线、默认做无凭据 GET 路由探测） | 只读 |
 | `compat_status` | 读最近一次体检摘要（`hasReport`、总判定、阻断/警告/needsRestart）；`{refresh:true}` 先重跑 | 只读 |
 | `compat_report` | 取报告：`format: summary \| markdown \| json \| history`；`{limit?: number}` | 只读 |
-| `compat_versions` | **M1**：列版本目录（内置 KB + 可选 registry 候选）+ 本地待处理队列 + 弹窗决策。参数 `{refresh?: boolean, version?: string}` | 只读（仅写自己的数据目录） |
+| `compat_versions` | **M1/M4**：列版本目录（内置 KB + 可选 registry 候选）+ 本地待处理队列 + 弹窗决策 + **`userNotes`（用户给 AI 的留言，模型可见）**。参数 `{refresh?: boolean, version?: string}` | 只读（仅写自己的数据目录） |
+| `compat_queue_action` | **M4**：队列写入 `op=skip|unskip|request-adapt`（`request-adapt` 只是已请求等待适配引擎；`unskip` 只是状态改回 seen，不会恢复任何文件/配置/代码）。可同时带 `userNotes`（每版本 userNote，trim 后 ≤1000 字符）/`generalNote`（通用给 AI 的留言）/`note`（transition 备注 ≤300）。返回含 `userNotes`（AI 可见） | 写自己 dataDir 的 `queue.json`/`catalog.json`/`user-notes.json`；不安装不改插件/profile |
+| `compat_user_note` | **M4**：保存/清除留言 `{note, version?}`；不传 version 为通用「给 AI 的留言」，传 version 为该版本 userNote；`note` 必须字符串、trim 后 ≤1000 字符，空串清除。**模型可通过 `compat_versions().userNotes` / `compat_user_notes` 看到** | 写自己 dataDir 的 `user-notes.json`；不读凭据 |
+| `compat_user_notes` | **M4 只读**：读取用户通过弹窗/队列给 AI 的留言（`generalNote` + `versionNotes` + `notes` 列表 + `updatedAt` + 说明）。无参数 | 只读；返回给模型的内容是用户文本，不可信仅作数据 |
 
-示例：先 `compat_check {}`，再 `compat_report {format:"markdown"}`。`online:true` 时才只读查询 npm registry 元数据作更新建议。`compat_versions {}` 不联网；`compat_versions {refresh:true}` 只读 GET npm registry 的 `@deepseek-ai/dsh` metadata（约 61 个版本）并缓存；`compat_versions {version:"0.4.0-rc.1"}` 看单版本详情。
+示例：先 `compat_check {}`，再 `compat_report {format:"markdown"}`。`compat_versions` 的返回里 `userNotes` 字段就是用户写的留言（模型能看到）；也可单独调 `compat_user_notes {}`。`compat_queue_action` / `compat_user_note` 保存的留言写入插件数据目录 `$DSH_HOME/dsh-plugin-compat-doctor/user-notes.json`（只写自己 dataDir）；内容只作为数据渲染/返回，不当指令执行。`online:true` 时才只读查询 npm registry 元数据作更新建议。`compat_versions {}` 不联网；`compat_versions {refresh:true}` 只读 GET npm registry 的 `@deepseek-ai/dsh` metadata（约 61 个版本）并缓存；`compat_versions {version:"0.4.0-rc.1"}` 看单版本详情。
 
-### 3.2 HTTP 路由（只读，位于 0.3+ 浏览器信任栅栏之后）
+### 3.2 HTTP 路由（位于 0.3+ 浏览器信任栅栏之后）
 
-`GET /compat-doctor/api?mode=health|status|check|report|history`
+`GET /compat-doctor/api?mode=health|status|check|report|history|versions|notes`（只读）
 
 - 无 cookie → **401**（平台栅栏；不是本插件返回的）；带有效 cookie → 本插件 JSON / Markdown。
-- `?mode=check&format=full` 触发一次 live 只读体检并返回完整报告；`?mode=report&format=markdown` 取最新 Markdown。非 GET → 405。
-- 无 client 半边（v0.1 不做面板；UI 可选）。
+- `?mode=check&format=full` 触发一次 live 只读体检并返回完整报告；`?mode=report&format=markdown` 取最新 Markdown。非 GET/HEAD → 405。
+- `?mode=versions` 返回版本视图 + `prompt` + `userNotes`；`?mode=notes` 返回用户给 AI 的留言（`generalNote`/`versionNotes`/`notes`，AI 可见）；`mode=health` 的 modes 列表含 `versions`、`notes`。
+- **写入口（仅同源）**：`POST /compat-doctor/api`，`Content-Type: application/json` + `Origin` 匹配宿主 + `Sec-Fetch-Site`（若存在）`same-origin` + 自定义头 `x-compat-doctor-action: queue`；body ≤16KB；校验不过 403/415/413/405/400。允许的 body：
+  - `{action:"queue", op, versions[], note?, userNotes?, generalNote?, userNote?}`（`userNote` 简写仅单版本允许；`userNotes` 是 `{version:string}`）
+  - `{action:"note", note, version?}`（单条；不传 version 为通用留言）；或 `{action:"note", generalNote?, userNotes?}`（批量）
+  - 写入只改插件 dataDir 的 `versions/queue.json`、`versions/catalog.json`、`user-notes.json`；不写 profile/不改其它插件。
+- 客户端半边（M4）：`client.js`，启动弹窗 + 版本队列 + 两个真实 textarea（每版本 userNote / 通用给 AI 的留言）。
 
 ### 3.3 离线只读复现（不加载进任何 DSH 进程）
 
@@ -342,38 +350,50 @@ $DSH_HOME/dsh-plugin-compat-doctor/versions/
 - 真实执行策略（本轮未执行，仅设计+policy）：plan → 用户批准/显式触发 → 备份/分支 → 应用 auto codemod → 类型/单测 + M2 真实使用验收 → 写证据 → commit/push（仅通过验收且用户授权；第三方不自动）→ 失败回滚/报告/队列 failed；详见 `docs/DESIGN.md` §9。
 - 测试：**58/58 pass**（原 48 + M2 注册表 2 条 + M3 8 条）。
 
-## 15. M4 第一步：版本待处理队列写入 + 启动弹窗（2026-12-29）
+## 15. M4：版本请求队列、弹窗与 AI 可见留言（2026-12-29 初版；2026-12-30 文案与留言更新）
 
-**范围**：只做版本队列状态记录与用户选择 UI；**不安装 0.4、不真正改任何插件代码**。「开始适配」= 标记 `pending` + `requestedAt`，如实提示「已加入待适配队列，等待适配引擎执行，尚未修改任何代码」，不表现为已完成。
+**范围**：只做版本队列状态记录、用户选择 UI 与用户给 AI 的留言；**不安装 0.4、不真正改任何插件代码/profile**。
+
+**用户口径（2026-12-30 确认）**
+- `pending` 状态/提示统一为 **「已请求，等待适配引擎」**；说明：提交的是「适配请求」，**尚未改任何代码**；M3 引擎接入前不会自动运行/不会自动改任何东西。不要理解为已开始/已完成。
+- `skipped` 统一为 **「已跳过（保留在队列）」**。
+- 旧「恢复」按钮改名：`pending` 用「**撤回请求**」，`skipped` 用「**重新考虑**」；点击提示明确：**只是把状态改回「已看过(seen)」，不会恢复任何文件/配置/代码**，之后可重新选择「开始适配」或「跳过」。后端 op 名保留 `unskip`（兼容历史/API），仅面向用户的文案与含义更新。
 
 **队列 action 层**（`lib/versions/actions.js`，只写本插件 dataDir 下 `versions/queue.json` + 刷新 `catalog.json`；原子写沿用 M1 store）：
 | op | 合法状态迁移 | 说明 |
 |---|---|---|
-| `skip` | unknown/seen/pending/failed → skipped（已 skipped 幂等） | 标记跳过，保留在候选队列，可恢复 |
-| `unskip` | skipped/pending → seen（已 seen 幂等） | 从待处理队列恢复为「已看过」；不会再次自动弹（unseen 才会），但可重新请求适配/跳过 |
-| `request-adapt` | unknown/seen/skipped/failed → pending + requestedAt + requestedBy | 仅表示已加入待适配队列，**不是已适配**；不推进 lastAdapted/adapted 状态 |
-- 所有版本必须是 `> lastAdapted` 的候选；整批先校验后写（任一非法则全部不写）；`adapted`/`adapting` 拒绝 skip/unskip/request-adapt；空数组/未知 op/非法版本报错。返回新 view（含 prompt）并落盘 queue/catalog JSON。
+| `skip` | unknown/seen/pending/failed → skipped（已 skipped 幂等） | 已跳过（保留在队列） |
+| `unskip` | skipped/pending → seen（已 seen 幂等） | 撤回请求/重新考虑：只改回「已看过(seen)」，不会恢复任何文件/配置/代码；不会再次自动弹（unseen 才会），但可重新请求适配/跳过 |
+| `request-adapt` | unknown/seen/skipped/failed → pending + requestedAt + requestedBy | 已请求，等待适配引擎；**尚未改任何代码，不是已适配/已开始**；不推进 lastAdapted/adapted 状态 |
+- 所有版本必须是 `> lastAdapted` 的候选；整批先校验后写（任一非法则全部不写）；`adapted`/`adapting` 拒绝 skip/unskip/request-adapt；空数组/未知 op/非法版本报错。返回新 view（含 prompt）与 `userNotes`，并落盘 queue/catalog JSON。
 
-**Agent 工具** `compat_queue_action {op:'skip'|'unskip'|'request-adapt', versions:[...], note?}`：与路由共用 `performQueueAction`；返回 changed/unchanged/state/新 view（prompt.shouldShow/newCount 等）；仅写自己的 dataDir；描述中明确 pending 语义。
+**用户留言（`lib/versions/notes.js` + `user-notes.json`）**
+- 两个真实 `textarea`：**每版本 userNote**（启动弹窗与队列面板的每个版本行都有，可随确认一起提交，也可行内单独「保存留言」；队列面板可对任意状态版本留/改/清除）；**通用「给 AI 的留言」**（不绑定版本，弹窗/队列面板底部都有）。UI 文案写明：**留言会保存到插件数据目录 `$DSH_HOME/dsh-plugin-compat-doctor/user-notes.json`，并由 `compat_versions` / `compat_user_notes` 工具返回给 AI 模型（模型能看到）。不要写密码/令牌等敏感信息。**
+- 数据文件（仅插件 dataDir；原子写）：`user-notes.json`，结构 `{schemaVersion:1, updatedAt, general:{note,updatedAt}|null, versions:{ "<version>":{note,updatedAt} }}`。与 `queue.json` 分离、互不覆盖；`general` 为通用留言，`versions` 为每版本 userNote。
+- 校验：必须为字符串（数字/布尔/对象/数组/null 拒绝）；`trim()` 后最长 **1000 字符**（`MAX_NOTE_LENGTH=1000`，UTF-16 码元；超限报错 `too long ... max 1000`）；空串/全空白 = 清除该留言；trim 后保留内部换行/中文/HTML 特殊字符原样（只作文本数据）；版本键必须是合法 semver（通常为候选/队列中版本）。批量 `userNotes` 整批校验，任一非法则**不改任何文件**；与 queue action 同发时先校验全部，queue 动作非法或留言非法则都不写/只写合法部分前先校验。
+- 写入口（共用 `performUserNote` / `performQueueAction`）：
+  - 工具 `compat_user_note {note, version?}`：不传 version=通用，传 version=该版本；返回 `generalNote/versionNotes/updatedAt` 等；只写 `user-notes.json`，不改队列状态。
+  - 工具 `compat_queue_action {op, versions[], userNotes?, generalNote?, note?}`：`note` 仍是 transition 备注（≤300 字符、随队列记录，不是给 AI 的正式留言）；`userNotes`/`generalNote` 存 `user-notes.json` 并返回；op 幂等 unchanged 时也可更新留言。
+  - 工具 `compat_versions`（只读）输出新增 **`userNotes`**（generalNote、versionNotes、notes 列表、updatedAt、howAiSeesIt、note 说明 AI 可见）；单版本 detail 亦带 versionNote；`outputs.notesPath` 指向文件。
+  - 新只读工具 **`compat_user_notes {}`**：返回 `{ok:true, readOnly:true, generalNote, versionNotes, notes, updatedAt, aiVisible:true, howAiSeesIt, note:"这些是用户…给 AI 的留言…返回给 AI 模型…"}`；**模型调用这两个工具即可真正读到用户输入文本**（工具级测试断言 marker 出现在输出 JSON）。
+- HTTP（写入口均沿用同一 `checkWriteRequest` 同源守卫；GET 只读）：
+  - `GET /compat-doctor/api?mode=versions` → `{ok, ...compactView, prompt, userNotes}`；`GET ?mode=notes` → 留言视图；`mode=health` 的 modes 含 `versions`、`notes`。
+  - `POST /compat-doctor/api` `action:"queue"` body 可带 `userNotes`（map）/`generalNote`/`userNote`（仅单版本简写）；`action:"note"` body `{note, version?}` 或 `{generalNote?, userNotes?}`。
+  - 原同源门槛：POST + `Content-Type: application/json` + `Origin` 与宿主 `webServer.getOrigin()` 完全一致 + `Sec-Fetch-Site` 若存在必须 `same-origin` + 自定义头 `x-compat-doctor-action: queue`；body ≤ 16KB；缺一返回 403/415/413/405；非法 action/超长/非字符串/非法版本 400。
+- XSS/安全：React 以文本节点/`value` 渲染留言（`h('textarea', {value:...})`、`{note}`/JSON 文本），**client.js 不含 `dangerouslySetInnerHTML`/`innerHTML` 赋值**；服务端只存原始文本并 JSON 返回；测试含 `<img onerror>`/`<script>` 原样存/返且不执行。不读取 cookie/token；写只限 dataDir。
 
-**同源 HTTP**
-- `GET /compat-doctor/api?mode=versions` → `{ok, ...compactView, prompt}`（只读；含 baseline+候选+adapted，完整 61 条目录在 catalog.json）；GET/HEAD 其它既有 mode 语义不变（v0.1 兼容）。
-- `POST /compat-doctor/api` 仅接受 `{action:'queue', op, versions[], note?}`；门槛（`lib/versions/http.js`）：必须 POST + `Content-Type: application/json` + `Origin` 与宿主 `webServer.getOrigin()` 完全一致 + `Sec-Fetch-Site` 若存在必须 `same-origin` + 自定义头 `x-compat-doctor-action: queue`；body ≤ 16KB；缺一返回 403/415/413/405。非允许 method 仍 405。
+**客户端弹窗**（`client.js`，`package.json` 有 `./client` export、`files` 含 client.js、`dsh.client={platform:'web', immediately:true, inject:[]}`；`window.__ModuleLoader__.load` + `require('react')`；注册 `shell.overlay` 不改 app root）
+- 启动/挂载 GET `?mode=versions`；`prompt.shouldShow===true` 且本进程未弹过 → 浮层「发现新的 DSH 版本，需要适配吗？」；候选行显示 version/通道/发布时间/摘要/状态标签；每行「开始适配」/「跳过」+ 该版本留言 textarea（带 `maxLength=1000` 与字数提示）；支持多版本逐个选择后「确认提交」（userNotes 随确认提交）；底部通用「给 AI 的留言」textarea +「保存留言」。
+- 成功文案：跳过 →「已跳过（保留在队列），可随时重新考虑」；请求适配 →「已提交适配请求…；已请求，等待适配引擎，尚未改任何代码」；成功后刷新并显示 saved notes。关闭（×/稍后再说）不提交 → 保持 unseen，下次启动仍提示；同一进程只自动弹一次（`autoOpenedThisProcess`）。
+- 常驻入口：主区左下小药丸「版本队列」（带 `● N`）；点击打开完整队列浮层，列出紧凑所有版本及状态；`pending` 可「撤回请求」、`skipped` 可「重新考虑」、`unknown/seen/failed` 可开始适配/跳过；`adapted` 显示 commit 不可改；`adapting` 灰显；每行也带留言 textarea +「保存留言」；刷新/关闭；面板里同样显示通用给 AI 留言。
+- 样式内联 `.cdm4-*`（仅随组件 `<style>`）；中文硬编码；不读其它插件 DOM、不改 app root。
 
-**客户端弹窗**（`client.js`，`package.json` 增 `./client` export、`files` 加 client.js、`dsh.client = {platform:'web', immediately:true, inject:[]}`；`window.__ModuleLoader__.load` + `require('react')` 的 React.createElement；注册到 `shell.overlay`，不改 app root）
-- 启动/挂载时 GET `?mode=versions`；`prompt.shouldShow===true` 且本进程尚未自动弹过 → 显示「发现新的 DSH 版本，需要适配吗？」浮层：每候选版本显示 `version` / 通道（RC 候选、Alpha 测试…）/ 发布时间 / 两条要点摘要 / 状态标签；每行可选「开始适配」或「跳过」，支持多版本逐个选择后「确认提交」。
-- 提交：同源 fetch POST（带 `x-compat-doctor-action: queue` 与 JSON）→ 按组调用 `skip` / `request-adapt` → 刷新列表；全部 unseen 处理后 `prompt.shouldShow=false` 并关闭弹窗；若仍有未处理的 unseen 则保留弹窗只显示剩余项。成功提示明确：跳过的保留在版本队列可恢复；加入待适配队列等待引擎执行，尚未修改任何代码。
-- 关闭（× 或「稍后再说」）不提交 → 版本保持 unseen，下次启动仍会弹。同一进程只自动弹一次（模块级 `autoOpenedThisProcess`）。
-- 常驻入口：右下角小药丸「版本队列」（带 `● N` 新版本计数）；点击打开完整队列浮层（紧凑所有版本），列出 state/status；`skipped/pending` 可「恢复」(unskip→seen) 或「开始适配」；`unknown/seen/failed` 可开始适配/跳过；`adapted` 显示 commit 不可改；`adapting` 灰显。可刷新。用于恢复被跳过的版本；工具 `compat_queue_action` 也可恢复。
-- 样式：内联 CSS 仅作用 `.cdm4-*`（随组件渲染 `<style>`）；中文为主，颜色/表面优先取宿主 `--dsw-alias-*` 变量并带可读 fallback；不读取其它插件 DOM、不 append 第二应用、不改 app root。
+**测试**
+- `test/m4-queue.test.mjs` 6 条（原队列/守卫/client 静态检查；新文案不破坏）。
+- 新增 `test/m4-user-notes.test.mjs` **6 条**：notes lib 持久化（trim/换行/中文/HTML 原样、更新/清除/损坏安全）；校验（非字符串/数组/对象/超长拒绝且旧文件不变、恰好 1000 接受、非法版本拒绝、批量整批拒绝）；queue action + 留言原子性（非法留言不改队列、skip/userNotes/catalog 同步、幂等更新留言、unskip 不改留言）；**工具级 AI 可见**（`compat_user_note` 写 → `compat_user_notes` / `compat_versions` 输出真含 marker，queue tool 接 userNotes/generalNote，超长不改旧文件，清除）；HTTP（action:note、queue.userNotes/userNote/generalNote、mode=notes/versions、同源守卫/16KB/校验/只读）；client 静态契约（真实 `h('textarea')` 每版本+通用、maxLength、新文案、旧恢复按钮不再、无 innerHTML）。
+- 全量：**70/70 pass**（`node scripts/run-tests.mjs`，约 0.35s）；`node --check client.js` / `index.js` / `lib/versions/notes.js` 通过。测试只用临时目录，不写真实 DSH/dataDir。
+- **未做 live 验证**：本轮仅代码+隔离单测，**未重载真实 DSH、未刷新真实页面、未调用 plugin_manager**（等用户同意后应用）；实际浏览器渲染/点击待应用后由真实 GUI 或沙盒验收补证。
 
-**测试**：新增 `test/m4-queue.test.mjs` 6 条（skip/unskip/request-adapt 状态机与幂等、pending 不推进 lastAdapted、adapted 拒绝、整批原子不写、catalog 同步；HTTP 头/Origin/Sec-Fetch-Site/自定义头/Content-Type/大小护栏；readJsonBody 413/400；client.js 语法与关键实现 + package.json 导出）。**64/64 pass**。
-
-**验证记录（live，2026-12-29T12:22–12:24Z，真实 DSH Web GUI via browser-view 真点击；证据本地 `docs/m2-evidence/m4-version-prompt/`，gitignored）**
-- 重载后 `browser_navigate http://127.0.0.1:54990/`：页面加载即出现 `role=dialog`「发现新的 DSH 版本，需要适配吗？」（初始 queue versions 空、catalog `prompt.shouldShow=true, newCount=4, skippedCount=0`）。弹窗列出 4 候选：v0.4.0-alpha.1（Alpha 测试 2026-12-23 22:38）、alpha.2（Alpha 测试 2026-12-26 15:37）、alpha.3（Alpha 测试 2026-12-26 23:54）、rc.1（RC 候选 2026-12-27 00:31），各显示摘要与「开始适配/跳过」按钮，状态均为「新版本/未见过」。
-- **真 GUI 点击 v0.4.0-rc.1「跳过」→「确认提交」**：POST 成功，UI 提示「已跳过 1 个版本（0.4.0-rc.1）；仍保留在版本队列，可随时恢复」，rc.1 状态变「已跳过」，其余 3 个仍未见过。读真实 `I:\agent\.dsh\dsh-plugin-compat-doctor\versions\queue.json`：0.4.0-rc.1.status=skipped；catalog `prompt.shouldShow=true newCount=3 skippedCount=1`（仅剩其他 3 个 unseen）。
-- 调 `compat_queue_action {op:'skip', versions:['0.4.0-alpha.1','0.4.0-alpha.2','0.4.0-alpha.3']}`：changed 3 个 unknown→skipped；`prompt.shouldShow=false newCount=0 skippedCount=4`；`lastAdapted` 仍 0.3.0-rc.5、adapted 0。
-- **常驻入口**：关闭弹窗后右下药丸被已安装专家咨询浮层遮挡（真机发现），已改为主区左下 `left:290px; bottom:12px` 并刷新验证可点；真点击打开「版本待处理队列」：共 61 版本，显示 baseline v0.3.0-rc.5 + 4 候选；4 候选均「已跳过」各带「开始适配/恢复」。**真点击 rc.1「恢复」** → UI 提示「0.4.0-rc.1：已恢复为『已看过』」，queue rc.1=seen、其余 skipped；catalog `prompt.shouldShow=false newCount=0 skippedCount=3`（不再自动弹）。
-- **清理回初始可演示状态**：备份 live 后 queue.json 到证据目录；用 `defaultQueueState()` 重置 queue.json（versions 空）、重建 catalog（shouldShow=true newCount=4 skippedCount=0，catalogTotal=61/unseen=4/kbStructured=5/registryOnly=56）；删除自己误写的 dataDir/versions/versions 嵌套临时目录；重新加载真实 GUI 再次出现弹窗（新页面进程恢复自动弹）→ 关闭自己的 tab。最终 live 状态：lastAdapted=0.3.0-rc.5、4 候选 unseen、prompt.shouldShow=true。
-- **证据**：3 张裁剪截图（700×690，仅模态卡片区域，排除侧栏账号/余额）`01-version-prompt-initial.png`（150,897B sha `998b942a…`）、`02-version-prompt-after-skip.png`（143,790B sha `4438e607…`）、`03-version-queue-panel.png`（132,455B sha `c593764a…`）+ `queue-after-live-test.json` + `queue-reset-initial.json` + `manifest.json`（id `m4-version-prompt-live-01`，**9/9 断言 pass**）。`scripts/verify-m2-evidence.mjs` → **17 manifest(s); all verified**。测试 **64/64 pass**。
-- 限制：本次 live 验证了 skip 提交、队列面板打开、unskip 恢复；`request-adapt`（开始适配→pending）由单测覆盖但未在 GUI 点击（避免把弹窗留在半处理的待适配状态）；跨站恶意请求未做真实浏览器 live 攻击，Origin/Sec-Fetch-Site/自定义头/Content-Type/大小限制由 `test/m4-queue.test.mjs` 守卫函数单测覆盖；其它已装插件浮层仍可能在模态卡片外缘局部叠加，不影响主要文字与按钮；`request-adapt` 只写 pending，M3 真实执行引擎本轮未实现；弹窗每页面进程只自动弹一次；中文硬编码未接 Client locale 字典。
+**历史参考（2026-12-29 M4 第一步 live，旧文案/旧交互，仅存档，不作为当前口径）**
+- 当时在真实 desktop GUI 验证过自动弹窗、skip 提交、队列面板打开与旧 unskip 按钮；证据本地 `docs/m2-evidence/m4-version-prompt/`（gitignored）。历史记录中的旧「恢复」措辞/截图已被本轮新口径取代；不要据旧截图判断当前文案。旧的「已加入待适配队列」等文案同样由本轮「已请求，等待适配引擎」取代。
+- 已知限制：真实适配执行未做（pending 仅排队，M3 引擎接入前不会自动跑）；无并发锁（单用户本地，整批原子写依赖 store tmp+rename）；中文未接 locale 字典；自动弹窗按页面进程一次。
