@@ -8,7 +8,8 @@
     { "name": "compat_report", "kind": "read-only", "minimumSmoke": "args {format:'summary'}，返回最近报告摘要" },
     { "name": "compat_versions", "kind": "read-only", "minimumSmoke": "args {}，返回版本目录+队列+弹窗决策（M1）" },
     { "name": "compat_m2_run", "kind": "read-only-page (writes local evidence only)", "minimumSmoke": "args {scenario:'prompt-studio'|'resource-guard'|'cookie-whitelist'|'chat-export'|'expert-consult'|'engineering-team'|'chat-lite'}，驱动真实浏览器自动跑只读场景（M2，需 browser-view 插件）" },
-    { "name": "compat_plan_adaptation", "kind": "read-only-plan", "minimumSmoke": "args {plugin?:string}，只读生成 M3 迁移计划（不改文件、不安装 0.4）" }
+    { "name": "compat_plan_adaptation", "kind": "read-only-plan", "minimumSmoke": "args {plugin?:string}，只读生成 M3 迁移计划（不改文件、不安装 0.4）" },
+    { "name": "compat_queue_action", "kind": "queue-write (own dataDir only)", "minimumSmoke": "M4：args {op:'skip'|'unskip'|'request-adapt', versions:[...]}；只写本插件 dataDir 的 queue.json/catalog.json（原子）；request-adapt 仅 pending，不表示已适配；另见同源 POST /compat-doctor/api action:'queue'" }
   ],
   "routes": [
     { "path": "/compat-doctor/api", "method": "GET", "note": "0.3+ 受浏览器信任栅栏保护：无 cookie → 401；带 cookie → 本插件 JSON（?mode=health|status|check|report|history）。只读，非 GET → 405。" }

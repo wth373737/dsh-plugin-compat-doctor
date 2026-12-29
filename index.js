@@ -21,6 +21,8 @@ import { probeHostRegistry } from './lib/versions/registry.js'
 import { runPromptStudioScenario } from './lib/m2/driver.js'
 import { runSettingsScenario, runChatLiteScenario, listScenarios, ALL_SCENARIO_IDS, SETTINGS_SCENARIOS } from './lib/m2/scenarios.js'
 import { planAdaptation, loadTargetKB, SUPPORTED_TARGET } from './lib/adaptation/engine.js'
+import { applyQueueAction, compactVersionView, QUEUE_OPS } from './lib/versions/actions.js'
+import { checkWriteRequest, readJsonBody, WRITE_HEADER, WRITE_HEADER_VALUE } from './lib/versions/http.js'
 
 export const name = 'compat-doctor'
 // webServer 必须在 inject 里：apply 执行时若 webServer 尚未就绪，ctx.get('webServer') 为 undefined，
@@ -387,12 +389,44 @@ export function apply(ctx, config = {}) {
     },
   }
 
+  /** M4：队列写入统一实现（工具与 POST 路由共用；只写自己的 dataDir）。 */
+  async function performQueueAction(args = {}) {
+    const env = resolveEnv(cfg.reportDir ? { dataDir: cfg.reportDir } : {})
+    const dataDir = dataDirOf(env, cfg)
+    // 当前运行时版本（只读 cordisInspect；失败 none）
+    let runtimeVersion = null
+    try {
+      const insp = ctx.get('cordisInspect')
+      if (insp && typeof insp.query === 'function') {
+        const data = await insp.query('host', 'Runtime', 'getVersion', {}, undefined, AbortSignal.timeout(4000))
+        if (typeof data?.version === 'string') runtimeVersion = data.version
+      }
+    } catch { /* ignore */ }
+    const kb = loadBuiltinKB()
+    const registrySnapshot = dataDir ? loadRegistrySnapshot(dataDir) : null
+    const res = applyQueueAction({ dataDir, kb, registrySnapshot, runtimeVersion, op: args?.op, versions: args?.versions, note: typeof args?.note === 'string' ? args.note.slice(0, 300) : undefined })
+    if (!res.ok) return res
+    return { ok: true, tool: 'compat_queue_action', plugin: PLUGIN, version: VERSION, readOnly: false, persistedTo: dataDir ? versionPaths(dataDir).queue : null, op: res.op, changed: res.changed, unchanged: res.unchanged, state: res.state, ...res.view, note: '仅写本插件自己的 queue.json/catalog.json；request-adapt 只把版本标为 pending（已加入待适配队列，等待适配引擎执行），不代表已开始/完成真实代码修改；不安装 0.4、不改其他插件。' }
+  }
+
+  const queueTool = {
+    name: 'compat_queue_action',
+    description: 'M4 版本待处理队列写入（仅写本插件自己的 dataDir）：op=skip（标记跳过，待处理队列、可恢复）/unskip（skipped/pending→seen，从队列恢复为已看过）/request-adapt（标记 pending+requestedAt，表示已加入待适配队列等待引擎执行，不表示已适配）。versions 为版本字符串数组（必须 > lastAdapted 的候选版本）；整批校验通过才原子写 queue.json 并刷新 catalog.json。不安装 0.4、不改任何插件代码/profile。',
+    parameters: { type: 'object', properties: { op: { type: 'string', enum: QUEUE_OPS, description: 'skip | unskip | request-adapt' }, versions: { type: 'array', items: { type: 'string' }, description: '候选版本列表（如 ["0.4.0-rc.1"]）' }, note: { type: 'string', description: '可选备注（最长 300 字）' } }, required: ['op', 'versions'], additionalProperties: false },
+    output: { schema: { type: 'object' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }] },
+    isConcurrencySafe: () => false,
+    async execute(args = {}) {
+      try { return await performQueueAction(args) } catch (error) { return { ok: false, tool: 'compat_queue_action', error: String(error?.message ?? error) } }
+    },
+  }
+
   ctx.tools.register(statusTool)
   ctx.tools.register(checkTool)
   ctx.tools.register(reportTool)
   ctx.tools.register(versionsTool)
   ctx.tools.register(m2Tool)
   ctx.tools.register(adaptationTool)
+  ctx.tools.register(queueTool)
 
   /* ------------------------------ route ------------------------------ */
   let webServer = null
@@ -407,12 +441,30 @@ export function apply(ctx, config = {}) {
       path: '/compat-doctor/api',
       handler: async (req, res) => {
         try {
-          if (req.method !== 'GET' && req.method !== 'HEAD') { send(res, 405, { ok: false, error: 'method not allowed; this route is read-only (GET)' }); return }
+          if (req.method === 'POST') {
+            // M4：唯一写入口 —— 同源 JSON POST + 自定义头 + Origin 校验 + body ≤16KB；只做队列状态记录。
+            const expectedOrigin = (() => { try { return webServer.getOrigin?.() ?? `http://${req.headers?.host ?? '127.0.0.1'}` } catch { return `http://${req.headers?.host ?? '127.0.0.1'}` } })()
+            const gate = checkWriteRequest(req, expectedOrigin)
+            if (!gate.ok) { send(res, gate.status ?? 403, { ok: false, error: gate.reason }); return }
+            let body
+            try { body = await readJsonBody(req, 16 * 1024) } catch (error) { send(res, error?.status ?? 400, { ok: false, error: String(error?.message ?? error) }); return }
+            if (body?.action !== 'queue') { send(res, 400, { ok: false, error: 'unsupported action; only action:"queue" is accepted' }); return }
+            const result = await performQueueAction({ op: body?.op, versions: body?.versions, note: body?.note })
+            if (!result.ok) { send(res, 400, result); return }
+            send(res, 200, result); return
+          }
+          if (req.method !== 'GET' && req.method !== 'HEAD') { send(res, 405, { ok: false, error: 'method not allowed; use GET for read-only queries or same-origin JSON POST action:"queue"' }); return }
           const url = new URL(req.url ?? '/', 'http://localhost')
           const mode = url.searchParams.get('mode') ?? 'health'
-          if (mode === 'health') { send(res, 200, { ok: true, plugin: PLUGIN, version: VERSION, readOnly: true, modes: ['health', 'status', 'check', 'report', 'history'] }); return }
+          if (mode === 'health') { send(res, 200, { ok: true, plugin: PLUGIN, version: VERSION, readOnly: true, modes: ['health', 'status', 'check', 'report', 'history', 'versions'] }); return }
           const env = resolveEnv(cfg.reportDir ? { dataDir: cfg.reportDir } : {})
           const dataDir = dataDirOf(env, cfg)
+          if (mode === 'versions') {
+            // M4：返回版本视图（紧凑：baseline+候选+adapted；完整目录在 catalog.json）与 prompt 决策；GET 语义不变（只读）。
+            const ctxOut = await versionViewFor({})
+            send(res, 200, { ok: true, plugin: PLUGIN, version: VERSION, readOnly: true, ...compactVersionView(ctxOut.view), outputs: { dataDir: ctxOut.dataDir } })
+            return
+          }
           if (mode === 'status') {
             const report = readLatestReport(dataDir)
             if (!report) { send(res, 404, { ok: false, hasReport: false, error: '还没有报告；调用 mode=check' }); return }

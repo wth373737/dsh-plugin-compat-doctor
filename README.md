@@ -339,3 +339,39 @@ $DSH_HOME/dsh-plugin-compat-doctor/versions/
 - 真实只读计划摘要（`compat_plan_adaptation {}`）：17 映射 → 13 扫描 + 1 self 跳过（本插件自身含规则示例文本，避免自指噪声）+ 3 missing（ollama-bridge、mail-triage 为 git 未镜像；preset-switcher 第三方）；**proposedChanges 1（dsh-chat-lite，低-中风险）、manual 0、uncertain 11（全部停下待人工）**；仅 ownedBy=wth373737 && autoEligible 才可未来自动适配。
 - 真实执行策略（本轮未执行，仅设计+policy）：plan → 用户批准/显式触发 → 备份/分支 → 应用 auto codemod → 类型/单测 + M2 真实使用验收 → 写证据 → commit/push（仅通过验收且用户授权；第三方不自动）→ 失败回滚/报告/队列 failed；详见 `docs/DESIGN.md` §9。
 - 测试：**58/58 pass**（原 48 + M2 注册表 2 条 + M3 8 条）。
+
+## 15. M4 第一步：版本待处理队列写入 + 启动弹窗（2026-12-29）
+
+**范围**：只做版本队列状态记录与用户选择 UI；**不安装 0.4、不真正改任何插件代码**。「开始适配」= 标记 `pending` + `requestedAt`，如实提示「已加入待适配队列，等待适配引擎执行，尚未修改任何代码」，不表现为已完成。
+
+**队列 action 层**（`lib/versions/actions.js`，只写本插件 dataDir 下 `versions/queue.json` + 刷新 `catalog.json`；原子写沿用 M1 store）：
+| op | 合法状态迁移 | 说明 |
+|---|---|---|
+| `skip` | unknown/seen/pending/failed → skipped（已 skipped 幂等） | 标记跳过，保留在候选队列，可恢复 |
+| `unskip` | skipped/pending → seen（已 seen 幂等） | 从待处理队列恢复为「已看过」；不会再次自动弹（unseen 才会），但可重新请求适配/跳过 |
+| `request-adapt` | unknown/seen/skipped/failed → pending + requestedAt + requestedBy | 仅表示已加入待适配队列，**不是已适配**；不推进 lastAdapted/adapted 状态 |
+- 所有版本必须是 `> lastAdapted` 的候选；整批先校验后写（任一非法则全部不写）；`adapted`/`adapting` 拒绝 skip/unskip/request-adapt；空数组/未知 op/非法版本报错。返回新 view（含 prompt）并落盘 queue/catalog JSON。
+
+**Agent 工具** `compat_queue_action {op:'skip'|'unskip'|'request-adapt', versions:[...], note?}`：与路由共用 `performQueueAction`；返回 changed/unchanged/state/新 view（prompt.shouldShow/newCount 等）；仅写自己的 dataDir；描述中明确 pending 语义。
+
+**同源 HTTP**
+- `GET /compat-doctor/api?mode=versions` → `{ok, ...compactView, prompt}`（只读；含 baseline+候选+adapted，完整 61 条目录在 catalog.json）；GET/HEAD 其它既有 mode 语义不变（v0.1 兼容）。
+- `POST /compat-doctor/api` 仅接受 `{action:'queue', op, versions[], note?}`；门槛（`lib/versions/http.js`）：必须 POST + `Content-Type: application/json` + `Origin` 与宿主 `webServer.getOrigin()` 完全一致 + `Sec-Fetch-Site` 若存在必须 `same-origin` + 自定义头 `x-compat-doctor-action: queue`；body ≤ 16KB；缺一返回 403/415/413/405。非允许 method 仍 405。
+
+**客户端弹窗**（`client.js`，`package.json` 增 `./client` export、`files` 加 client.js、`dsh.client = {platform:'web', immediately:true, inject:[]}`；`window.__ModuleLoader__.load` + `require('react')` 的 React.createElement；注册到 `shell.overlay`，不改 app root）
+- 启动/挂载时 GET `?mode=versions`；`prompt.shouldShow===true` 且本进程尚未自动弹过 → 显示「发现新的 DSH 版本，需要适配吗？」浮层：每候选版本显示 `version` / 通道（RC 候选、Alpha 测试…）/ 发布时间 / 两条要点摘要 / 状态标签；每行可选「开始适配」或「跳过」，支持多版本逐个选择后「确认提交」。
+- 提交：同源 fetch POST（带 `x-compat-doctor-action: queue` 与 JSON）→ 按组调用 `skip` / `request-adapt` → 刷新列表；全部 unseen 处理后 `prompt.shouldShow=false` 并关闭弹窗；若仍有未处理的 unseen 则保留弹窗只显示剩余项。成功提示明确：跳过的保留在版本队列可恢复；加入待适配队列等待引擎执行，尚未修改任何代码。
+- 关闭（× 或「稍后再说」）不提交 → 版本保持 unseen，下次启动仍会弹。同一进程只自动弹一次（模块级 `autoOpenedThisProcess`）。
+- 常驻入口：右下角小药丸「版本队列」（带 `● N` 新版本计数）；点击打开完整队列浮层（紧凑所有版本），列出 state/status；`skipped/pending` 可「恢复」(unskip→seen) 或「开始适配」；`unknown/seen/failed` 可开始适配/跳过；`adapted` 显示 commit 不可改；`adapting` 灰显。可刷新。用于恢复被跳过的版本；工具 `compat_queue_action` 也可恢复。
+- 样式：内联 CSS 仅作用 `.cdm4-*`（随组件渲染 `<style>`）；中文为主，颜色/表面优先取宿主 `--dsw-alias-*` 变量并带可读 fallback；不读取其它插件 DOM、不 append 第二应用、不改 app root。
+
+**测试**：新增 `test/m4-queue.test.mjs` 6 条（skip/unskip/request-adapt 状态机与幂等、pending 不推进 lastAdapted、adapted 拒绝、整批原子不写、catalog 同步；HTTP 头/Origin/Sec-Fetch-Site/自定义头/Content-Type/大小护栏；readJsonBody 413/400；client.js 语法与关键实现 + package.json 导出）。**64/64 pass**。
+
+**验证记录（live，2026-12-29T12:22–12:24Z，真实 DSH Web GUI via browser-view 真点击；证据本地 `docs/m2-evidence/m4-version-prompt/`，gitignored）**
+- 重载后 `browser_navigate http://127.0.0.1:54990/`：页面加载即出现 `role=dialog`「发现新的 DSH 版本，需要适配吗？」（初始 queue versions 空、catalog `prompt.shouldShow=true, newCount=4, skippedCount=0`）。弹窗列出 4 候选：v0.4.0-alpha.1（Alpha 测试 2026-12-23 22:38）、alpha.2（Alpha 测试 2026-12-26 15:37）、alpha.3（Alpha 测试 2026-12-26 23:54）、rc.1（RC 候选 2026-12-27 00:31），各显示摘要与「开始适配/跳过」按钮，状态均为「新版本/未见过」。
+- **真 GUI 点击 v0.4.0-rc.1「跳过」→「确认提交」**：POST 成功，UI 提示「已跳过 1 个版本（0.4.0-rc.1）；仍保留在版本队列，可随时恢复」，rc.1 状态变「已跳过」，其余 3 个仍未见过。读真实 `I:\agent\.dsh\dsh-plugin-compat-doctor\versions\queue.json`：0.4.0-rc.1.status=skipped；catalog `prompt.shouldShow=true newCount=3 skippedCount=1`（仅剩其他 3 个 unseen）。
+- 调 `compat_queue_action {op:'skip', versions:['0.4.0-alpha.1','0.4.0-alpha.2','0.4.0-alpha.3']}`：changed 3 个 unknown→skipped；`prompt.shouldShow=false newCount=0 skippedCount=4`；`lastAdapted` 仍 0.3.0-rc.5、adapted 0。
+- **常驻入口**：关闭弹窗后右下药丸被已安装专家咨询浮层遮挡（真机发现），已改为主区左下 `left:290px; bottom:12px` 并刷新验证可点；真点击打开「版本待处理队列」：共 61 版本，显示 baseline v0.3.0-rc.5 + 4 候选；4 候选均「已跳过」各带「开始适配/恢复」。**真点击 rc.1「恢复」** → UI 提示「0.4.0-rc.1：已恢复为『已看过』」，queue rc.1=seen、其余 skipped；catalog `prompt.shouldShow=false newCount=0 skippedCount=3`（不再自动弹）。
+- **清理回初始可演示状态**：备份 live 后 queue.json 到证据目录；用 `defaultQueueState()` 重置 queue.json（versions 空）、重建 catalog（shouldShow=true newCount=4 skippedCount=0，catalogTotal=61/unseen=4/kbStructured=5/registryOnly=56）；删除自己误写的 dataDir/versions/versions 嵌套临时目录；重新加载真实 GUI 再次出现弹窗（新页面进程恢复自动弹）→ 关闭自己的 tab。最终 live 状态：lastAdapted=0.3.0-rc.5、4 候选 unseen、prompt.shouldShow=true。
+- **证据**：3 张裁剪截图（700×690，仅模态卡片区域，排除侧栏账号/余额）`01-version-prompt-initial.png`（150,897B sha `998b942a…`）、`02-version-prompt-after-skip.png`（143,790B sha `4438e607…`）、`03-version-queue-panel.png`（132,455B sha `c593764a…`）+ `queue-after-live-test.json` + `queue-reset-initial.json` + `manifest.json`（id `m4-version-prompt-live-01`，**9/9 断言 pass**）。`scripts/verify-m2-evidence.mjs` → **17 manifest(s); all verified**。测试 **64/64 pass**。
+- 限制：本次 live 验证了 skip 提交、队列面板打开、unskip 恢复；`request-adapt`（开始适配→pending）由单测覆盖但未在 GUI 点击（避免把弹窗留在半处理的待适配状态）；跨站恶意请求未做真实浏览器 live 攻击，Origin/Sec-Fetch-Site/自定义头/Content-Type/大小限制由 `test/m4-queue.test.mjs` 守卫函数单测覆盖；其它已装插件浮层仍可能在模态卡片外缘局部叠加，不影响主要文字与按钮；`request-adapt` 只写 pending，M3 真实执行引擎本轮未实现；弹窗每页面进程只自动弹一次；中文硬编码未接 Client locale 字典。
