@@ -262,3 +262,31 @@ adapted → （终态；不可再迁移）
 ### 11.4 本轮已做/未做
 - 已做（2026-12-29）：T1 靶子启动+旧版阻断基线（`docs/m3-target-0.4.0-rc.1/REPORT.md`，commit `7393b1e`）；11 个 git 仓库建 `dsh-0.4.0-rc.1` worktree、2 个 git-only clone+新分支、3 个非 git 快照；离线 16 插件 plan（`docs/m3-adaptation-plan-0.4.0-rc.1/plan.json`）；本设计。
 - 未做（等 T2 归还窗口/用户决定）：任何真实插件代码/声明改动、0.4 靶子内新插件安装验证、commit/tag/push 到各插件仓库、队列 adapted 写回、新执行者 hire（若需可 team_hire 待批）。
+
+## 12. M5（v0.1.1，2027-01-02）：registry 快照自动刷新与客户端刷新闭环
+
+### 12.1 问题与边界
+- 旧链路：`runOnActivate` 直接用 `loadRegistrySnapshot` 建 catalog；只有 `compat_versions{refresh:true}` 会 probe npm；客户端 GET `mode=versions` 只是重算旧快照（且历史上会顺手写 catalog/queue）；「刷新」按钮只 GET；无「上次检查」显示；无挂载后延迟 re-fetch。→ rc2 发布后旧快照看不到新版本，也不自动弹。
+- 边界不变：只写自己的 dataDir（`versions/registry-snapshot.json`、`versions/catalog.json`、诊断文件）；不改真实 profile/插件代码/安装；不安装 0.4；不读凭据；GET `mode=versions` 保持纯读（不发 fetch、不写盘）；真正刷新只走同源写守卫的 POST。
+
+### 12.2 模块与状态
+- `lib/versions/refresh.js`
+  - `DEFAULT_REGISTRY_TTL_MS=6h`、`DEFAULT_REGISTRY_TIMEOUT_MS=9000`；index `resolveConfig` 允许 `registryTtlMs`/`registryTimeoutMs` 配置覆盖。
+  - `registryFreshness/isRegistryStale`：缺 fetchedAt/非法/stale；未来时间视 fresh；纯函数。
+  - `refreshRegistryIfStale`：`attempted = force || stale`；成功保存 snapshot，失败/超时返回旧 snapshot + `{ok:false,error}`；有界由 probe 的 AbortSignal.timeout 与 Promise.race 双保险。
+  - `refreshRegistryAndCatalog` / `initializeVersionStoreOnActivate`：ensure queue → refresh（或跳过）→ `buildVersionView`（新或旧快照）→ `saveCatalog`（含 registry.fetchedAt/summary/prompt/versions）。激活/刷新共用，保证 `runOnActivate` 的 catalog 一定是刷新后的（成功时）或回退旧快照的（失败时）。
+- `index.js`
+  - 激活 timer（2.5s）中不再同步直接建 catalog；调用 `initializeVersionStoreOnActivate`，仅 stale/missing 时 await probe（最多 ~9s）；成功后再建 catalog；失败写 `last-registry-refresh-error.txt`，初始化异常写 `last-version-init-error.txt`，不抛到启动。live 体检仍独立执行。
+  - `versionViewFor(args,{persist})`：`persist:false` 给 GET `mode=versions`（loadQueueState 不 ensure、无 saveQueueState/saveCatalog、无 refresh）；工具与写路径默认 persist:true。`args.refresh===true` 复用 refresh helper（force）并失败保留旧快照。
+  - `performRegistryRefresh({force})`：POST refresh-registry 实现；force=false 服务端 TTL 节流；上游失败仍 HTTP 200 返回旧视图与 `registryRefresh.ok:false`（不丢队列、不覆盖旧 snapshot），并写诊断。
+- `lib/versions/http.js`：`WRITE_ACTIONS=['queue','refresh-registry']`；`checkWriteRequest(req, expectedOrigin, allowedActions=['queue'])` 兼容旧调用；路由调用传 `WRITE_ACTIONS`，并在读完 body 后要求 `x-compat-doctor-action` 与 `body.action` 完全一致；Origin/Sec-Fetch-Site/Content-Type/16KB 旧门槛全部保留。
+
+### 12.3 客户端状态与时序
+- `data` 来自 GET（初始/延迟）或 POST refresh（手动/过期自动）。`choices` 只做合并 `mergeChoices(prev,data)`：保留已有键值，只给新版本补默认（skipped/pending→'skip'，否则 null）；延迟 re-fetch 绝不重置已做选择。
+- 挂载：GET 初始 → 若 `prompt.shouldShow && !autoOpenedThisProcess` 自动弹；6500ms 后一次 GET（纯读）→ 若此前未弹且 `!interactedRef.current` 且 now shouldShow 则自动弹；否则仅合并数据/选择，不重开。已弹过（autoOpenedThisProcess）或已交互（interactedRef）不重复弹。
+- 打开队列：标记 interacted → GET → 若 `isRegistryExpired(fetchedAt)` 且距 `lastAutoRefreshAttemptAt` ≥60s → POST force:false 一次；未过期/60s 内不请求；失败保留旧视图（silent 模式不打扰）。
+- 手动刷新：`refreshRegistry(true)` → POST force:true；`refreshingRef` 防并发；成功更新视图/时间并提示，`registryRefresh.ok===false` 或 HTTP/网络错误显示失败但保留旧快照视图。
+- UI：footer `.cdm4-checked` 显示 `T.lastChecked + fmtLastChecked(fetchedAt)`（本地 `YYYY-MM-DD HH:mm` + 刚刚/分钟前/小时前/天前；缺失「从未检查」），自动弹窗与队列面板均显示。刷新按钮 disabled 条件 busy/refreshing，文字 刷新/刷新中…。
+
+### 12.4 测试设计
+- 新 `test/registry-refresh.test.mjs`：11 条（见 README §16）。全部 os 临时目录 + 注入 fetchImpl；用 fake ctx 捕获 `apply` 路由做 GET 纯读/POST 守卫/refresh 成功与失败的真实 handler 测试；client 行为通过 `window.__ModuleLoader__.load` 捕获 factory 导出的纯 helper 验证（不渲染 React、不访问 DOM）；静态检查关键实现/版本 0.1.1。完整套件 64→75 全绿。

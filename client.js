@@ -1,9 +1,11 @@
 /**
  * compat-doctor 的客户端半边（M4 第一步）：
  * - 挂载点：shell.overlay（只加自己的弹窗/队列浮层，不动 app root）。
- * - 启动后 GET /compat-doctor/api?mode=versions；prompt.shouldShow===true 且本进程尚未弹过 → 显示“发现新的 DSH 版本”弹窗。
+ * - 启动后 GET /compat-doctor/api?mode=versions（纯读，不联网）；prompt.shouldShow===true 且本进程尚未弹过 → 显示“发现新的 DSH 版本”弹窗。
  * - 每个候选版本可选「开始适配」（仅加入待适配队列 pending，等待 M3 引擎执行，不代表已开始/完成改代码）或「跳过」（进入待处理队列 skipped，可恢复）。
  * - 提交走同源 JSON POST /compat-doctor/api {action:'queue', op, versions} + 自定义头 x-compat-doctor-action: queue；不读/不存 cookie 或 token。
+ * - M5：刷新走同源 POST {action:'refresh-registry', force} + 自定义头 x-compat-doctor-action: refresh-registry（服务端再校验 Origin/SFS/JSON/体积）。
+ *   队列面板显示「上次检查」= registry.fetchedAt；过期快照打开队列时节流自动刷新（不每次打开都请求）；挂载后延迟 re-fetch 一次看激活刷新结果，且不重置已有选择。
  * - 常驻「版本队列」小入口可随时打开队列；skipped/pending 可恢复为 seen（不会再自动弹，但可重新开始适配/跳过）。
  * - 同一进程只自动弹一次；用户关掉不选 → 版本保持 unseen，下次启动仍会提示。
  * - React 来自浏览器模块表（require('react')），不安装重复 React。
@@ -13,11 +15,15 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const { useState, useEffect, useCallback } = React
+    const { useState, useEffect, useCallback, useRef } = React
 
     const API = '/compat-doctor/api'
     const NS = 'compat-doctor'
+    const REGISTRY_TTL_MS = 6 * 60 * 60 * 1000 // 与服务端 DEFAULT_REGISTRY_TTL_MS 一致：6h
+    const AUTO_REFRESH_MIN_INTERVAL_MS = 60 * 1000 // 打开队列触发过期刷新时至少间隔 60s，失败也不会每次打开都狂请求
+    const FOLLOWUP_REFETCH_MS = 6500 // 挂载后延迟 re-fetch 一次（5–8s），等激活后台刷新落盘
     let autoOpenedThisProcess = false
+    let lastAutoRefreshAttemptAt = 0
 
     const T = {
       pill: '版本队列',
@@ -31,6 +37,11 @@ window.__ModuleLoader__.load({
       later: '稍后再说',
       close: '关闭',
       refresh: '刷新',
+      refreshing: '刷新中…',
+      lastChecked: '上次检查：',
+      neverChecked: '从未检查',
+      refreshOk: '已刷新检查时间：',
+      refreshFail: '刷新失败（继续使用上次快照）：',
       loading: '正在读取版本队列…',
       noQueue: '当前没有待处理的候选版本。',
       pendingNote: '已加入待适配队列（等待适配引擎执行，尚未修改任何代码）',
@@ -58,6 +69,45 @@ window.__ModuleLoader__.load({
       if (c === 'stable') return '稳定版'
       return String(c || '未知通道')
     }
+    function parseFetchedMs(s) {
+      if (!s) return null
+      const t = Date.parse(s)
+      return Number.isFinite(t) ? t : null
+    }
+    function fmtRelative(s, nowMs) {
+      const t = parseFetchedMs(s)
+      if (t === null) return T.neverChecked
+      const now = typeof nowMs === 'number' ? nowMs : Date.now()
+      const diff = Math.max(0, now - t)
+      if (diff < 60 * 1000) return '刚刚'
+      if (diff < 60 * 60 * 1000) return `${Math.floor(diff / (60 * 1000))} 分钟前`
+      if (diff < 24 * 60 * 60 * 1000) return `${Math.floor(diff / (60 * 60 * 1000))} 小时前`
+      return `${Math.floor(diff / (24 * 60 * 60 * 1000))} 天前`
+    }
+    function fmtLastChecked(s, nowMs) {
+      if (parseFetchedMs(s) === null) return T.neverChecked
+      return `${fmtDate(s)}（${fmtRelative(s, nowMs)}）`
+    }
+    function isRegistryExpired(s, nowMs) {
+      const t = parseFetchedMs(s)
+      if (t === null) return true
+      const now = typeof nowMs === 'number' ? nowMs : Date.now()
+      const age = now - t
+      if (age < 0) return false
+      return age >= REGISTRY_TTL_MS
+    }
+    /** 合并新数据的版本选择：保留已有选择，只给新出现的版本补默认值（不重置用户选择）。 */
+    function mergeChoices(prev, data) {
+      const next = Object.assign({}, prev || {})
+      let changed = false
+      for (const it of (data && data.prompt && data.prompt.items) || []) {
+        if (!(it.version in next)) {
+          next[it.version] = (it.status === 'skipped' || it.status === 'pending') ? 'skip' : null
+          changed = true
+        }
+      }
+      return changed ? next : (prev || {})
+    }
     async function apiGet() {
       const r = await fetch(API + '?mode=versions', { method: 'GET', headers: { accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' })
       const j = await r.json()
@@ -67,6 +117,13 @@ window.__ModuleLoader__.load({
     async function apiAction(op, versions, note) {
       // 与 http.js checkWriteRequest 匹配：同源 JSON + 自定义头；同源 fetch 自动带 Origin/Sec-Fetch-Site。
       const r = await fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-compat-doctor-action': 'queue' }, body: JSON.stringify({ action: 'queue', op, versions, ...(note ? { note } : {}) }) })
+      const j = await r.json()
+      if (!r.ok || !j.ok) throw new Error((j && j.error) || ('HTTP ' + r.status))
+      return j
+    }
+    async function apiRefreshRegistry(force) {
+      // M5：同源 JSON POST 刷新 registry 快照；与队列写同一套 Origin/Sec-Fetch-Site/自定义头/Content-Type 守卫。
+      const r = await fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-compat-doctor-action': 'refresh-registry' }, body: JSON.stringify({ action: 'refresh-registry', force: force === true }) })
       const j = await r.json()
       if (!r.ok || !j.ok) throw new Error((j && j.error) || ('HTTP ' + r.status))
       return j
@@ -103,6 +160,7 @@ window.__ModuleLoader__.load({
 .cdm4-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 18px 14px;border-top:1px solid var(--dsw-alias-border-1,#e5e7eb)}
 .cdm4-foot .grow{flex:1 1 auto}
 .cdm4-meta{font-size:11.5px;color:var(--dsw-alias-label-secondary,#6b7280);line-height:1.5;padding:2px 18px 10px}
+.cdm4-checked{font-size:11.5px;color:var(--dsw-alias-label-secondary,#6b7280);line-height:1.5}
 .cdm4-pill{position:fixed;left:290px;bottom:12px;z-index:2147482000;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--dsw-alias-border-1,#c7ced6);background:var(--dsw-alias-bg-layer-1,#ffffff);color:var(--dsw-alias-label-primary,#1f2328);box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:12px;line-height:1.3;cursor:pointer;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
 .cdm4-pillnum{font-weight:700;color:#0b57d0}
 .cdm4-status{font-size:11.5px;padding:3px 7px;border-radius:999px;white-space:nowrap}
@@ -118,6 +176,9 @@ window.__ModuleLoader__.load({
       const [choices, setChoices] = useState({})
       const [busy, setBusy] = useState(false)
       const [message, setMessage] = useState(null)
+      const [refreshing, setRefreshing] = useState(false)
+      const interactedRef = useRef(false)
+      const refreshingRef = useRef(false)
 
       const load = useCallback(async () => {
         try {
@@ -127,30 +188,80 @@ window.__ModuleLoader__.load({
         } catch (e) { setErr(String((e && e.message) || e)); return null }
       }, [])
 
+      // M5：真正刷新 registry 快照（POST action:'refresh-registry'）。force=true 手动刷新；force=false 服务端按 TTL 节流。
+      const refreshRegistry = useCallback(async (force, opts) => {
+        const silent = Boolean(opts && opts.silent)
+        if (refreshingRef.current) return null
+        refreshingRef.current = true
+        setRefreshing(true)
+        if (!silent) setMessage(null)
+        try {
+          const d = await apiRefreshRegistry(force)
+          setData(d); setErr(null)
+          // 合并选择：保留用户已做的选择，只为新出现的版本补默认；绝不重置已有选择。
+          setChoices((prev) => mergeChoices(prev, d))
+          const info = d && d.registryRefresh
+          if (info && info.ok === false) {
+            setMessage(T.refreshFail + String(info.error || 'unknown'))
+          } else if (!silent) {
+            setMessage(T.refreshOk + fmtLastChecked(d && d.registry && d.registry.fetchedAt))
+          }
+          lastAutoRefreshAttemptAt = Date.now()
+          return d
+        } catch (e) {
+          if (!silent) setMessage(T.refreshFail + String((e && e.message) || e))
+          return null
+        } finally {
+          refreshingRef.current = false
+          setRefreshing(false)
+        }
+      }, [])
+
       useEffect(() => {
         let alive = true
         apiGet().then((d) => {
-          if (!alive) return
+          if (!alive || !d) return
           setData(d); setErr(null)
           if (!autoOpenedThisProcess && d && d.prompt && d.prompt.shouldShow === true) {
             autoOpenedThisProcess = true
             setChoices(initialChoices(d)); setMode('auto'); setMessage(null); setOpen(true)
+          } else {
+            setChoices((prev) => mergeChoices(prev, d))
           }
         }).catch((e) => { if (alive) setErr(String((e && e.message) || e)) })
-        return () => { alive = false }
+        // 挂载后延迟 re-fetch 一次（仅 GET，纯读）：激活后台刷新落盘后及时看到新版本/触发自动弹窗。
+        // 若用户已有交互或自动弹窗已弹过，不重开、不重置选择；只合并新版本并保留已有 choices。
+        const followup = setTimeout(() => {
+          apiGet().then((d) => {
+            if (!alive || !d) return
+            setData(d); setErr(null)
+            if (!autoOpenedThisProcess && !interactedRef.current && d && d.prompt && d.prompt.shouldShow === true) {
+              autoOpenedThisProcess = true
+              setChoices(initialChoices(d)); setMode('auto'); setMessage(null); setOpen(true)
+            } else {
+              setChoices((prev) => mergeChoices(prev, d))
+            }
+          }).catch(() => { /* 延迟重拉失败静默：保留已有视图/错误状态 */ })
+        }, FOLLOWUP_REFETCH_MS)
+        return () => { alive = false; clearTimeout(followup) }
       }, [])
 
       const openQueue = useCallback(async () => {
+        interactedRef.current = true
         setMessage(null); setMode('queue'); setOpen(true)
-        await load()
-      }, [load])
-
-      const refreshQueue = useCallback(async () => {
         const d = await load()
-        if (mode === 'auto' && d) setChoices(initialChoices(d))
-      }, [load, mode])
+        const fetchedAt = d && d.registry && d.registry.fetchedAt
+        // 打开队列时若快照过期/缺失 → 节流触发一次 POST refresh（默认 60s 内最多一次）；未过期不发请求。
+        if (isRegistryExpired(fetchedAt) && Date.now() - lastAutoRefreshAttemptAt >= AUTO_REFRESH_MIN_INTERVAL_MS) {
+          lastAutoRefreshAttemptAt = Date.now()
+          await refreshRegistry(false, { silent: true })
+        }
+      }, [load, refreshRegistry])
 
-      const choose = (version, value) => setChoices((prev) => Object.assign({}, prev, { [version]: prev[version] === value ? null : value }))
+      const choose = (version, value) => {
+        interactedRef.current = true
+        setChoices((prev) => Object.assign({}, prev, { [version]: prev[version] === value ? null : value }))
+      }
 
       const submitAuto = useCallback(async () => {
         if (!data) return
@@ -196,6 +307,7 @@ window.__ModuleLoader__.load({
       const sub = mode === 'auto'
         ? `当前运行时 ${data && data.runtimeVersion ? data.runtimeVersion : '未知'}；已适配基线（lastAdapted）${data && data.lastAdapted ? data.lastAdapted : '未知'}。${T.sub}`
         : `当前运行时 ${data && data.runtimeVersion ? data.runtimeVersion : '未知'}；lastAdapted ${data && data.lastAdapted ? data.lastAdapted : '未知'}。共 ${data && data.allVersionsCount ? data.allVersionsCount : versions.length} 个版本，显示 baseline + 候选/已适配。`
+      const lastCheckedText = T.lastChecked + fmtLastChecked(data && data.registry && data.registry.fetchedAt)
       return h(React.Fragment, null,
         h('style', null, CSS),
         h('div', { className: 'cdm4-root', role: 'dialog', 'aria-modal': 'true', 'aria-label': head },
@@ -257,12 +369,14 @@ window.__ModuleLoader__.load({
               mode === 'auto'
                 ? h(React.Fragment, null,
                   h('button', { type: 'button', className: 'cdm4-btn', disabled: busy, onClick: () => { setOpen(false); setMessage(null) } }, T.later),
+                  h('span', { className: 'cdm4-checked', title: 'registry 快照的 fetchedAt（本地时间）' }, lastCheckedText),
                   h('span', { className: 'grow' }),
                   h('button', { type: 'button', className: 'cdm4-btn', disabled: busy, onClick: openQueue }, T.pill),
                   h('button', { type: 'button', className: 'cdm4-btn cdm4-primary', disabled: busy, onClick: submitAuto }, busy ? '提交中…' : T.confirm),
                 )
                 : h(React.Fragment, null,
-                  h('button', { type: 'button', className: 'cdm4-btn', disabled: busy, onClick: () => { refreshQueue() } }, T.refresh),
+                  h('button', { type: 'button', className: 'cdm4-btn', disabled: busy || refreshing, onClick: () => { interactedRef.current = true; void refreshRegistry(true) } }, refreshing ? T.refreshing : T.refresh),
+                  h('span', { className: 'cdm4-checked', title: 'registry 快照的 fetchedAt（本地时间）' }, lastCheckedText),
                   h('span', { className: 'grow' }),
                   h('button', { type: 'button', className: 'cdm4-btn', onClick: () => { setOpen(false); setMessage(null) } }, T.close),
                 ),
@@ -287,6 +401,6 @@ window.__ModuleLoader__.load({
       }
     }
 
-    return { inject: ['slots'], apply, T, VersionQueueOverlay, initialChoices, fmtDate, channelLabel }
+    return { inject: ['slots'], apply, T, VersionQueueOverlay, initialChoices, mergeChoices, fmtDate, fmtRelative, fmtLastChecked, isRegistryExpired, channelLabel }
   },
 })

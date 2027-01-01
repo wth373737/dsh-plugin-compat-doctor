@@ -375,3 +375,26 @@ $DSH_HOME/dsh-plugin-compat-doctor/versions/
 - **清理回初始可演示状态**：备份 live 后 queue.json 到证据目录；用 `defaultQueueState()` 重置 queue.json（versions 空）、重建 catalog（shouldShow=true newCount=4 skippedCount=0，catalogTotal=61/unseen=4/kbStructured=5/registryOnly=56）；删除自己误写的 dataDir/versions/versions 嵌套临时目录；重新加载真实 GUI 再次出现弹窗（新页面进程恢复自动弹）→ 关闭自己的 tab。最终 live 状态：lastAdapted=0.3.0-rc.5、4 候选 unseen、prompt.shouldShow=true。
 - **证据**：3 张裁剪截图（700×690，仅模态卡片区域，排除侧栏账号/余额）`01-version-prompt-initial.png`（150,897B sha `998b942a…`）、`02-version-prompt-after-skip.png`（143,790B sha `4438e607…`）、`03-version-queue-panel.png`（132,455B sha `c593764a…`）+ `queue-after-live-test.json` + `queue-reset-initial.json` + `manifest.json`（id `m4-version-prompt-live-01`，**9/9 断言 pass**）。`scripts/verify-m2-evidence.mjs` → **17 manifest(s); all verified**。测试 **64/64 pass**。
 - 限制：本次 live 验证了 skip 提交、队列面板打开、unskip 恢复；`request-adapt`（开始适配→pending）由单测覆盖但未在 GUI 点击（避免把弹窗留在半处理的待适配状态）；跨站恶意请求未做真实浏览器 live 攻击，Origin/Sec-Fetch-Site/自定义头/Content-Type/大小限制由 `test/m4-queue.test.mjs` 守卫函数单测覆盖；其它已装插件浮层仍可能在模态卡片外缘局部叠加，不影响主要文字与按钮；`request-adapt` 只写 pending，M3 真实执行引擎本轮未实现；弹窗每页面进程只自动弹一次；中文硬编码未接 Client locale 字典。
+
+## 16. M5（v0.1.1，2027-01-02）：registry 快照节流自动刷新 + 客户端真正刷新 / 上次检查 / 延迟 re-fetch
+
+**背景**：`0.4.0-rc.2` 发布晚于本地 registry 快照；旧实现只有 `compat_versions{refresh:true}` 才重新 GET npm；激活时 `runOnActivate` 用旧快照重建 catalog；客户端「刷新」按钮只 GET `mode=versions`（只读旧快照）。结果：新版本不进入候选/弹窗，必须手动调工具才更新。本节是 0.1.1 的修复，取代 §12/§15 中「激活不联网」「刷新仅 GET」的旧口径。
+
+**服务端（`lib/versions/refresh.js` 新模块 + `index.js`）**
+- 常量：`DEFAULT_REGISTRY_TTL_MS = 6h`、`DEFAULT_REGISTRY_TIMEOUT_MS = 9000ms`；`resolveConfig` 支持 `registryTtlMs` / `registryTimeoutMs` 覆盖（默认值适用于真实进程）。
+- `registryFreshness(snapshot,{now,ttlMs})` / `isRegistryStale`：`fetchedAt` 缺失/非法/`age >= ttlMs` 为 stale；未来时间视为 fresh（时钟回拨不反复联网）；纯函数可注入 now/ttl。
+- `refreshRegistryIfStale({dataDir,snapshot,now,ttlMs,timeoutMs,force,fetchImpl})`：仅 `force` 或 stale 才 `probeHostRegistry`；同时用 `AbortSignal.timeout` 与 Promise.race 定时器保证有界超时（即使注入 fetch 不响应 signal）；成功且给了 dataDir 才原子写 `versions/registry-snapshot.json`；失败/超时**保留旧快照**，返回 `{ok:false,error}` 不抛。
+- `refreshRegistryAndCatalog` / `initializeVersionStoreOnActivate`：先做上述 refresh，再用得到的 snapshot（新或旧）`buildVersionView` → 原子保存 `catalog.json`（含 registry.fetchedAt、summary、prompt、versions）。失败时仍用旧快照建视图/保存 catalog。
+- **激活**：`runOnActivate` 定时器仍为 2.5s；版本目录初始化改为 `initializeVersionStoreOnActivate(...)`：快照缺失或超过 TTL → **await 一次** probe 成功→save new snapshot→再用新快照重建保存 catalog/prompt（rc2 等自动进入 unseen 候选/newCount）；失败/超时→旧快照 + 写入自己的 `last-registry-refresh-error.txt`（`via=live:on-activate`）→不抛到启动、不影响体检/工具/路由。其它初始化写盘失败写 `last-version-init-error.txt`。
+- **GET `?mode=versions` 纯读**：`versionViewFor({}, { persist:false })`，只从现有快照/queue 内存计算视图与 prompt；不发 fetch、不写 queue/catalog/registry-snapshot（缺失 queue 也不创建）。GET/HEAD 其它 mode 不变。
+- **POST `/compat-doctor/api`**：除 `{action:'queue',...}` 外新增 `{action:'refresh-registry', force?:boolean}`（默认 force=true；force=false 时服务端按 TTL 节流）。写请求守卫 `checkWriteRequest(req, expectedOrigin, WRITE_ACTIONS)`：POST + `application/json` + Origin 与宿主 origin 完全一致 + `Sec-Fetch-Site`（若存在）same-origin + 自定义头 `x-compat-doctor-action` 与 `body.action` 一致（`queue` 或 `refresh-registry`）+ body ≤16KB；缺一返回 4xx。成功：probe→save snapshot→重建保存 catalog→返回 `{ok:true,action:'refresh-registry',refreshed,attempted,stale,registryRefresh:{attempted,ok,error,force,ttlMs,timeoutMs}, ...compactVersionView, prompt, outputs}`（新版本自动进 prompt/候选）。上游失败：**HTTP 200 + 旧视图**，`refreshed:false, attempted:true, registryRefresh.ok:false, registryRefresh.error`，旧 snapshot/catalog 保持旧 fetchedAt（同时写自己的 `last-registry-refresh-error.txt`），不丢当前队列视图。
+- `compat_versions{refresh:true}` 仍强制 probe，但复用同一有界超时/失败回退旧快照的 helper。
+
+**客户端（`client.js`）**
+- 队列面板/自动弹窗底部显示 **「上次检查：<fetchedAt 本地时间>（相对时间）」**（`fmtLastChecked`；缺失显示「从未检查」）。
+- 「刷新」按钮改为 `apiRefreshRegistry(true)`：同源 JSON POST `{action:'refresh-registry', force:true}` + `x-compat-doctor-action: refresh-registry`；成功用返回的紧凑视图更新并显示「已刷新检查时间：…」；上游失败显示「刷新失败（继续使用上次快照）：…」。
+- 打开队列：先 GET 当前视图；若 `registry.fetchedAt` 过期/缺失且距上次自动尝试 ≥60s（`AUTO_REFRESH_MIN_INTERVAL_MS`），再 POST `force:false` 触发一次节流刷新；未过期不请求，失败也不会每次打开都狂请求。
+- 挂载后 `FOLLOWUP_REFETCH_MS=6500ms` 执行一次延迟 GET re-fetch（纯读）以接住激活后台刷新/自动弹窗；若此前未弹过且无用户交互，看到新版本自动弹；已有选择通过 `mergeChoices` 保留（只给新出现版本补默认 null/skip），不重置用户已选；已弹过/已交互不重开。延迟重拉失败静默保留现有视图。
+- 初始 GET/队列操作仍保持原有 `mode=versions` 与 `action:'queue'` 语义；客户端不读/存 cookie/token。
+
+**版本与测试**：`package.json version` 与 `index.js VERSION` 同步 `0.1.0 → 0.1.1`（patch）。新增 `test/registry-refresh.test.mjs` 11 条：TTL 边界/缺失/未来时间 fresh；fresh 不 fetch；stale/force fetch 并保存；激活 stale 用新快照重建（rc2 进候选、unseen、prompt/catalog summary）；fetch 失败回退旧快照仍建 catalog；超时有界回退；HTTP 守卫含 refresh 头/默认 queue 兼容/action==header；GET mode=versions 纯读（不 fetch、不写 queue/catalog/snapshot）；POST refresh 成功/节流/上游失败；客户端行为（fmtLastChecked/相对时间/isRegistryExpired/mergeChoices 保留选择）与静态检查（POST refresh、上次检查、FOLLOWUP 延迟 re-fetch、refreshRegistry(true)、版本一致）。全部测试 75（原 64 + 新 11），`node --check` index/client/refresh/http 通过。测试全部使用 os 临时目录与注入 fetch，不读写真实 dataDir/queue；真实数据由用户手动刷新，不在本次改动中修改。

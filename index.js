@@ -15,14 +15,14 @@ import { runDoctor } from './lib/run.js'
 import { resolveEnv } from './lib/collect.js'
 import { renderMarkdown } from './lib/report.js'
 import { persistReport, readLatestReport, readLatestMarkdown, readHistory } from './lib/store.js'
-import { loadBuiltinKB, ensureQueueState, defaultQueueState, loadRegistrySnapshot, saveRegistrySnapshot, saveCatalog, versionPaths } from './lib/versions/store.js'
+import { loadBuiltinKB, ensureQueueState, defaultQueueState, loadQueueState, saveQueueState, loadRegistrySnapshot, saveCatalog, versionPaths } from './lib/versions/store.js'
 import { buildVersionView, findVersionDetail, compactVersionList } from './lib/versions/service.js'
-import { probeHostRegistry } from './lib/versions/registry.js'
+import { DEFAULT_REGISTRY_TTL_MS, DEFAULT_REGISTRY_TIMEOUT_MS, refreshRegistryIfStale, refreshRegistryAndCatalog, initializeVersionStoreOnActivate } from './lib/versions/refresh.js'
 import { runPromptStudioScenario } from './lib/m2/driver.js'
 import { runSettingsScenario, runChatLiteScenario, listScenarios, ALL_SCENARIO_IDS, SETTINGS_SCENARIOS } from './lib/m2/scenarios.js'
 import { planAdaptation, loadTargetKB, SUPPORTED_TARGET } from './lib/adaptation/engine.js'
 import { applyQueueAction, compactVersionView, QUEUE_OPS } from './lib/versions/actions.js'
-import { checkWriteRequest, readJsonBody, WRITE_HEADER, WRITE_HEADER_VALUE } from './lib/versions/http.js'
+import { checkWriteRequest, readJsonBody, WRITE_HEADER, WRITE_ACTIONS } from './lib/versions/http.js'
 
 export const name = 'compat-doctor'
 // webServer 必须在 inject 里：apply 执行时若 webServer 尚未就绪，ctx.get('webServer') 为 undefined，
@@ -30,7 +30,7 @@ export const name = 'compat-doctor'
 export const inject = ['tools', 'webServer']
 
 const PLUGIN = '@local/dsh-plugin-compat-doctor'
-const VERSION = '0.1.0'
+const VERSION = '0.1.1'
 
 function resolveConfig(config = {}) {
   return {
@@ -42,6 +42,9 @@ function resolveConfig(config = {}) {
     // 安装/激活后在真实进程内自动跑一次只读体检（live 模式可拿到 clientModules.graph 等只有进程内才有的数据）。
     // 只写自己的报告目录；默认关闭，由本插件自己的 cordis.patch.yml 开启。
     runOnActivate: config.runOnActivate === true,
+    // M5：registry 快照 TTL（默认 6 小时）与单次探测超时（默认 9 秒）；可按 config 覆盖，单测直接注入。
+    registryTtlMs: Number.isFinite(Number(config.registryTtlMs)) && Number(config.registryTtlMs) > 0 ? Number(config.registryTtlMs) : DEFAULT_REGISTRY_TTL_MS,
+    registryTimeoutMs: Number.isFinite(Number(config.registryTimeoutMs)) && Number(config.registryTimeoutMs) > 0 ? Number(config.registryTimeoutMs) : DEFAULT_REGISTRY_TIMEOUT_MS,
   }
 }
 
@@ -250,12 +253,18 @@ export function apply(ctx, config = {}) {
     },
   }
 
-  /** M1：只读列出版本目录（catalog）与本地队列（queue），并给出弹窗决策逻辑的结果。 */
-  async function versionViewFor(args = {}) {
+  /**
+   * M1：列出版本目录（catalog）与本地队列（queue），并给出弹窗决策结果。
+   * @param args { refresh?: boolean, version?: string }
+   * @param opts { persist?: boolean }  GET mode=versions 用 persist:false：纯读（不写 queue/catalog、不联网），
+   *              仅从现有 registry 快照/队列在内存里计算同一视图；工具与刷新 action 才落盘。
+   */
+  async function versionViewFor(args = {}, { persist = true } = {}) {
     const env = resolveEnv(cfg.reportDir ? { dataDir: cfg.reportDir } : {})
     const dataDir = dataDirOf(env, cfg)
     const kb = loadBuiltinKB()
-    let state = dataDir ? ensureQueueState(dataDir) : defaultQueueState()
+    // 纯读路径连默认 queue.json 都不创建；只有写/工具路径才 ensure。
+    let state = dataDir ? (persist ? ensureQueueState(dataDir) : loadQueueState(dataDir)) : defaultQueueState()
     // 当前真实运行时（只读 cordisInspect；失败则退回 state.currentRuntime / null）
     let runtimeVersion = null
     try {
@@ -265,28 +274,31 @@ export function apply(ctx, config = {}) {
         if (typeof data?.version === 'string') runtimeVersion = data.version
       }
     } catch { /* keep null */ }
-    if (runtimeVersion && dataDir && state.currentRuntime !== runtimeVersion) {
+    if (persist && runtimeVersion && dataDir && state.currentRuntime !== runtimeVersion) {
       try {
         state = { ...state, currentRuntime: runtimeVersion }
-        const { saveQueueState } = await import('./lib/versions/store.js')
         saveQueueState(dataDir, state)
       } catch { /* ignore */ }
     }
     let registrySnapshot = dataDir ? loadRegistrySnapshot(dataDir) : null
     const refreshInfo = { attempted: false, ok: false, error: null }
     if (args?.refresh === true) {
-      refreshInfo.attempted = true
-      try {
-        const fresh = await probeHostRegistry({ fetchImpl: globalThis.fetch })
-        registrySnapshot = fresh
-        if (dataDir) saveRegistrySnapshot(dataDir, fresh)
-        refreshInfo.ok = true
-      } catch (error) {
-        refreshInfo.error = String(error?.message ?? error)
-      }
+      // 工具 compat_versions{refresh:true}：显式强制刷新（仍走有界超时与失败保留旧快照）。
+      const result = await refreshRegistryIfStale({
+        dataDir,
+        snapshot: registrySnapshot,
+        force: true,
+        fetchImpl: globalThis.fetch,
+        timeoutMs: cfg.registryTimeoutMs,
+        ttlMs: cfg.registryTtlMs,
+      })
+      registrySnapshot = result.snapshot
+      refreshInfo.attempted = result.attempted
+      refreshInfo.ok = result.ok
+      refreshInfo.error = result.error
     }
     const view = buildVersionView({ kb, registrySnapshot, state, runtimeVersion })
-    if (dataDir) {
+    if (persist && dataDir) {
       try {
         saveCatalog(dataDir, { schemaVersion: 1, generatedAt: new Date().toISOString(), baseline: view.baseline, lastAdapted: view.lastAdapted, registry: view.registry, summary: view.summary, prompt: view.prompt, versions: view.versions })
       } catch { /* ignore */ }
@@ -409,6 +421,53 @@ export function apply(ctx, config = {}) {
     return { ok: true, tool: 'compat_queue_action', plugin: PLUGIN, version: VERSION, readOnly: false, persistedTo: dataDir ? versionPaths(dataDir).queue : null, op: res.op, changed: res.changed, unchanged: res.unchanged, state: res.state, ...res.view, note: '仅写本插件自己的 queue.json/catalog.json；request-adapt 只把版本标为 pending（已加入待适配队列，等待适配引擎执行），不代表已开始/完成真实代码修改；不安装 0.4、不改其他插件。' }
   }
 
+  /**
+   * M5：执行 registry 刷新并重建保存 catalog（POST refresh-registry 与激活共用底层 refreshRegistryAndCatalog）。
+   * - force=false 时仅当快照缺失/超过 TTL 才联网；force=true 无条件探测（手动「刷新」）。
+   * - 探测失败/超时：保留旧快照，仍重建/保存旧视图，返回 refresh.ok=false（HTTP 200，不丢当前队列视图）；写自己的诊断。
+   * - 只写自己的 dataDir（versions/registry-snapshot.json、catalog.json 及诊断文件），不写 profile/queue 状态。
+   */
+  async function performRegistryRefresh({ force = true, fetchImpl = globalThis.fetch } = {}) {
+    const env = resolveEnv(cfg.reportDir ? { dataDir: cfg.reportDir } : {})
+    const dataDir = dataDirOf(env, cfg)
+    if (!dataDir) return { ok: false, action: 'refresh-registry', error: 'dataDir unavailable' }
+    let runtimeVersion = null
+    try {
+      const insp = ctx.get('cordisInspect')
+      if (insp && typeof insp.query === 'function') {
+        const data = await insp.query('host', 'Runtime', 'getVersion', {}, undefined, AbortSignal.timeout(4000))
+        if (typeof data?.version === 'string') runtimeVersion = data.version
+      }
+    } catch { /* ignore */ }
+    const out = await refreshRegistryAndCatalog({
+      dataDir,
+      kb: loadBuiltinKB(),
+      fetchImpl,
+      now: Date.now,
+      ttlMs: cfg.registryTtlMs,
+      timeoutMs: cfg.registryTimeoutMs,
+      force: force !== false,
+      runtimeVersion,
+    })
+    const info = out.refreshInfo
+    if (info.attempted && !info.ok) {
+      writeDiagnostic(env, 'last-registry-refresh-error.txt', `at=${new Date().toISOString()}\nvia=refresh-registry\nforce=${force !== false}\nerror=${String(info.error ?? 'unknown')}\nfallbackSnapshotFetchedAt=${String(info.fetchedAt ?? 'none')}\n`)
+    }
+    return {
+      ok: true,
+      action: 'refresh-registry',
+      plugin: PLUGIN,
+      version: VERSION,
+      readOnly: false,
+      attempted: info.attempted,
+      refreshed: info.refreshed,
+      stale: info.stale,
+      registryRefresh: { attempted: info.attempted, ok: info.ok, error: info.error, force: force !== false, ttlMs: info.ttlMs, timeoutMs: info.timeoutMs },
+      ...compactVersionView(out.view),
+      outputs: { dataDir },
+    }
+  }
+
   const queueTool = {
     name: 'compat_queue_action',
     description: 'M4 版本待处理队列写入（仅写本插件自己的 dataDir）：op=skip（标记跳过，待处理队列、可恢复）/unskip（skipped/pending→seen，从队列恢复为已看过）/request-adapt（标记 pending+requestedAt，表示已加入待适配队列等待引擎执行，不表示已适配）。versions 为版本字符串数组（必须 > lastAdapted 的候选版本）；整批校验通过才原子写 queue.json 并刷新 catalog.json。不安装 0.4、不改任何插件代码/profile。',
@@ -442,26 +501,40 @@ export function apply(ctx, config = {}) {
       handler: async (req, res) => {
         try {
           if (req.method === 'POST') {
-            // M4：唯一写入口 —— 同源 JSON POST + 自定义头 + Origin 校验 + body ≤16KB；只做队列状态记录。
+            // M4/M5：写入口 —— 同源 JSON POST + 自定义头 + Origin/Sec-Fetch-Site 校验 + body ≤16KB；
+            // action 仅 queue（队列状态）或 refresh-registry（重查 registry、更新自己的快照/catalog）。
             const expectedOrigin = (() => { try { return webServer.getOrigin?.() ?? `http://${req.headers?.host ?? '127.0.0.1'}` } catch { return `http://${req.headers?.host ?? '127.0.0.1'}` } })()
-            const gate = checkWriteRequest(req, expectedOrigin)
+            const gate = checkWriteRequest(req, expectedOrigin, WRITE_ACTIONS)
             if (!gate.ok) { send(res, gate.status ?? 403, { ok: false, error: gate.reason }); return }
             let body
             try { body = await readJsonBody(req, 16 * 1024) } catch (error) { send(res, error?.status ?? 400, { ok: false, error: String(error?.message ?? error) }); return }
-            if (body?.action !== 'queue') { send(res, 400, { ok: false, error: 'unsupported action; only action:"queue" is accepted' }); return }
-            const result = await performQueueAction({ op: body?.op, versions: body?.versions, note: body?.note })
-            if (!result.ok) { send(res, 400, result); return }
-            send(res, 200, result); return
+            // 守卫允许的 header 值集合与 body.action 必须一致：防止拿 queue 头复用到其它 action。
+            if (typeof body?.action !== 'string' || !WRITE_ACTIONS.includes(body.action) || req.headers?.[WRITE_HEADER] !== body.action) {
+              send(res, 403, { ok: false, error: `${WRITE_HEADER} header must match body.action (queue | refresh-registry)` }); return
+            }
+            if (body.action === 'queue') {
+              const result = await performQueueAction({ op: body?.op, versions: body?.versions, note: body?.note })
+              if (!result.ok) { send(res, 400, result); return }
+              send(res, 200, result); return
+            }
+            if (body?.action === 'refresh-registry') {
+              // force 缺省 true；打开队列时的自动刷新显式传 force:false（服务端再做 TTL 节流）。
+              const result = await performRegistryRefresh({ force: body?.force !== false })
+              if (!result.ok) { send(res, 500, result); return }
+              send(res, 200, result); return
+            }
+            send(res, 400, { ok: false, error: 'unsupported action; accepted actions: "queue", "refresh-registry"' }); return
           }
-          if (req.method !== 'GET' && req.method !== 'HEAD') { send(res, 405, { ok: false, error: 'method not allowed; use GET for read-only queries or same-origin JSON POST action:"queue"' }); return }
+          if (req.method !== 'GET' && req.method !== 'HEAD') { send(res, 405, { ok: false, error: 'method not allowed; use GET for read-only queries or same-origin JSON POST action:"queue"|"refresh-registry"' }); return }
           const url = new URL(req.url ?? '/', 'http://localhost')
           const mode = url.searchParams.get('mode') ?? 'health'
           if (mode === 'health') { send(res, 200, { ok: true, plugin: PLUGIN, version: VERSION, readOnly: true, modes: ['health', 'status', 'check', 'report', 'history', 'versions'] }); return }
           const env = resolveEnv(cfg.reportDir ? { dataDir: cfg.reportDir } : {})
           const dataDir = dataDirOf(env, cfg)
           if (mode === 'versions') {
-            // M4：返回版本视图（紧凑：baseline+候选+adapted；完整目录在 catalog.json）与 prompt 决策；GET 语义不变（只读）。
-            const ctxOut = await versionViewFor({})
+            // M4/M5：纯读（persist:false）：不联网、不写 registry-snapshot/queue/catalog；
+            // 仅按现有快照/队列在内存计算紧凑视图与 prompt。真正刷新走 POST {action:'refresh-registry'}。
+            const ctxOut = await versionViewFor({}, { persist: false })
             send(res, 200, { ok: true, plugin: PLUGIN, version: VERSION, readOnly: true, ...compactVersionView(ctxOut.view), outputs: { dataDir: ctxOut.dataDir } })
             return
           }
@@ -494,17 +567,31 @@ export function apply(ctx, config = {}) {
   /* ---------------------- 可选：激活后自动 live 体检 ---------------------- */
   if (cfg.runOnActivate) {
     const timer = setTimeout(() => {
-      // M1：激活时初始化自己的版本队列/目录（不联网；只读内置 KB）。失败不影响其余能力。
-      try {
-        const env0 = resolveEnv(cfg.reportDir ? { dataDir: cfg.reportDir } : {})
-        const dir0 = dataDirOf(env0, cfg)
-        if (dir0) {
-          const kb0 = loadBuiltinKB()
-          const state0 = ensureQueueState(dir0)
-          const view0 = buildVersionView({ kb: kb0, registrySnapshot: loadRegistrySnapshot(dir0), state: state0, runtimeVersion: null })
-          saveCatalog(dir0, { schemaVersion: 1, generatedAt: new Date().toISOString(), baseline: view0.baseline, lastAdapted: view0.lastAdapted, registry: view0.registry, summary: view0.summary, prompt: view0.prompt, versions: view0.versions })
-        }
-      } catch (error) { try { console.error('[compat-doctor] version store init failed:', String(error?.message ?? error)) } catch { /* ignore */ } }
+      // M1/M5：激活时初始化自己的版本队列/目录。
+      // 先检查 registry 快照：缺失或超过 TTL（默认 6h）才 await 一次有界 probeHostRegistry（默认 9s）；
+      // 成功落盘新快照，再用新快照重建保存 catalog/prompt（新版本自动进入 unseen 候选）；
+      // 失败/超时保留旧快照并继续用旧快照建视图，只写自己的诊断，不抛到启动、不影响其它能力。
+      const env0 = (() => { try { return resolveEnv(cfg.reportDir ? { dataDir: cfg.reportDir } : {}) } catch { return null } })()
+      const dir0 = (() => { try { return env0 ? dataDirOf(env0, cfg) : null } catch { return null } })()
+      if (dir0) {
+        initializeVersionStoreOnActivate({
+          dataDir: dir0,
+          kb: loadBuiltinKB(),
+          fetchImpl: globalThis.fetch,
+          now: Date.now,
+          ttlMs: cfg.registryTtlMs,
+          timeoutMs: cfg.registryTimeoutMs,
+          force: false,
+        }).then((out) => {
+          const info = out?.refreshInfo
+          if (info?.attempted && !info.ok) {
+            writeDiagnostic(env0, 'last-registry-refresh-error.txt', `at=${new Date().toISOString()}\nvia=live:on-activate\nstale=${String(info.stale)}\nttlMs=${String(info.ttlMs)}\ntimeoutMs=${String(info.timeoutMs)}\nerror=${String(info.error ?? 'unknown')}\nfallbackSnapshotFetchedAt=${String(info.fetchedAt ?? 'none')}\n`)
+          }
+        }).catch((error) => {
+          try { console.error('[compat-doctor] version store init failed:', String(error?.message ?? error)) } catch { /* ignore */ }
+          if (env0) writeDiagnostic(env0, 'last-version-init-error.txt', `at=${new Date().toISOString()}\nmessage=${String(error?.message ?? error)}\nstack:\n${String(error?.stack ?? error)}\n`)
+        })
+      }
       exclusive(() => doCheck({ online: cfg.online === true, trigger: 'live:on-activate' }))
         .catch((error) => {
           // 只记录到进程日志与自己的数据目录，不写 profile。自动体检失败不影响工具/路由能力（用户仍可手动 compat_check）。
